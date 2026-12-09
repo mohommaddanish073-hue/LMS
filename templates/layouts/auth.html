@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block body %}
+  <div class="auth">
+    <aside class="auth__aside">
+      <a class="brand" href="{% url 'login' %}">
+        <span class="brand__mark"><svg class="icon" aria-hidden="true"><use href="#i-books"></use></svg></span>
+        <span>
+          <span class="brand__name">{{ library.library_name }}</span>
+          <span class="brand__meta">Library Management System</span>
+        </span>
+      </a>
+
+      <div>
+        <h1 class="auth__headline">{% block aside_headline %}A calmer way to run the library.{% endblock %}</h1>
+        <p class="auth__lede">{% block aside_text %}Catalogue, requests, loans and fines in one clear workspace — built for librarians and students alike.{% endblock %}</p>
+
+        <div class="auth__features">
+          <div class="auth__feature">
+            <span class="auth__feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-books"></use></svg></span>
+            <div>
+              <strong>One catalogue</strong>
+              <span>Every title, copy and shelf location in a single place.</span>
+            </div>
+          </div>
+          <div class="auth__feature">
+            <span class="auth__feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-inbox"></use></svg></span>
+            <div>
+              <strong>Requests and loans</strong>
+              <span>Approve, issue and return with automatic stock updates.</span>
+            </div>
+          </div>
+          <div class="auth__feature">
+            <span class="auth__feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg></span>
+            <div>
+              <strong>Fines that make sense</strong>
+              <span>Overdue days and charges calculated for you.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth__aside-footer">
+        <strong>{{ library.library_name }}</strong>
+        {{ library.address }}<br>
+        {{ library.contact_email }} · {{ library.contact_phone }}
+      </div>
+    </aside>
+
+    <main class="auth__content">
+      <div class="auth__brand-mobile">
+        <a class="brand" href="{% url 'login' %}">
+          <span class="brand__mark"><svg class="icon" aria-hidden="true"><use href="#i-books"></use></svg></span>
+          <span>
+            <span class="brand__name">{{ library.library_name }}</span>
+            <span class="brand__meta">Library Management System</span>
+          </span>
+        </a>
+      </div>
+
+      {% include "partials/_messages.html" %}
+
+      <div class="auth__card">
+        {% block auth_content %}{% endblock %}
+      </div>
+
+      <p class="auth__legal">© {% now "Y" %} {{ library.library_name }} · All rights reserved</p>
+    </main>
+  </div>
+{% endblock %}

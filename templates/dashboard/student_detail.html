@@ -1,0 +1,303 @@
+{% extends "layouts/panel.html" %}
+
+{% block title %}{{ student.full_name }} · Student profile{% endblock %}
+{% block crumb %}Student profile{% endblock %}
+{% block heading %}Student profile{% endblock %}
+{% block subheading %}Enrollment details, borrowing records and fines for {{ student.full_name }}.{% endblock %}
+
+{% block page_actions %}
+  <a class="btn btn--secondary" href="{% url 'admin_students' %}">
+    <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg> All students
+  </a>
+  <a class="btn btn--secondary" href="{% url 'admin_student_edit' student.pk %}">
+    <svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg> Edit details
+  </a>
+  <a class="btn btn--primary" href="{% url 'admin_issue_create' %}?student={{ student.pk }}">
+    <svg class="icon" aria-hidden="true"><use href="#i-loan"></use></svg> Issue a book
+  </a>
+{% endblock %}
+
+{% block page_content %}
+  <div class="card card--padded">
+    <div class="profile-hero">
+      <span class="avatar avatar--lg">{{ student.initials }}</span>
+      <div class="profile-hero__info">
+        <div class="profile-hero__name">{{ student.full_name }}</div>
+        <div class="profile-hero__meta">
+          <span class="mono">{{ profile.student_id }}</span>
+          <span class="text-faint">·</span>
+          <span class="mono">{{ profile.enrollment_number }}</span>
+          <span class="text-faint">·</span>
+          <span>{{ profile.department }}</span>
+          <span class="text-faint">·</span>
+          <span>{{ profile.year_label }}</span>
+          <span class="badge badge--{{ profile.account_status_tone }}">{{ profile.account_status }}</span>
+        </div>
+      </div>
+      <div class="profile-hero__actions">
+        <form method="post" action="{% url 'admin_student_toggle' student.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn {% if student.is_active %}btn--soft-danger{% else %}btn--soft{% endif %}">
+            {% if student.is_active %}Deactivate account{% else %}Reactivate account{% endif %}
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="summary-strip mt-20">
+    <div class="summary-cell">
+      <div class="summary-cell__label">Total borrowed</div>
+      <div class="summary-cell__value">{{ stats.total_borrowed }}</div>
+      <div class="summary-cell__hint">All time</div>
+    </div>
+    <div class="summary-cell">
+      <div class="summary-cell__label">Currently issued</div>
+      <div class="summary-cell__value">{{ stats.current }}</div>
+      <div class="summary-cell__hint">Limit {{ library.max_books_per_student }}</div>
+    </div>
+    <div class="summary-cell">
+      <div class="summary-cell__label">Returned</div>
+      <div class="summary-cell__value">{{ stats.returned }}</div>
+      <div class="summary-cell__hint">{{ stats.late_returns }} returned late</div>
+    </div>
+    <div class="summary-cell">
+      <div class="summary-cell__label">Pending requests</div>
+      <div class="summary-cell__value">{{ stats.pending }}</div>
+      <div class="summary-cell__hint">{{ stats.rejected }} rejected</div>
+    </div>
+    <div class="summary-cell">
+      <div class="summary-cell__label">Overdue</div>
+      <div class="summary-cell__value{% if stats.overdue %} summary-cell__value--danger{% else %} summary-cell__value--success{% endif %}">{{ stats.overdue }}</div>
+      <div class="summary-cell__hint">Active loans past due</div>
+    </div>
+    <div class="summary-cell">
+      <div class="summary-cell__label">Outstanding fines</div>
+      <div class="summary-cell__value{% if stats.unpaid_fines %} summary-cell__value--danger{% endif %}">{{ currency }}{{ stats.unpaid_fines|floatformat:2 }}</div>
+      <div class="summary-cell__hint">Lifetime {{ currency }}{{ stats.lifetime_fines|floatformat:2 }}</div>
+    </div>
+  </div>
+
+  <div class="detail-split mt-20">
+    <div class="stack">
+      <div class="card panel">
+        <div class="card__head card__head--bordered">
+          <div>
+            <h2 class="card__title">Currently borrowed books</h2>
+            <p class="card__subtitle">{{ stats.current }} active loan{{ stats.current|pluralize }}</p>
+          </div>
+        </div>
+        {% if current_loans %}
+          <div class="table-scroll">
+            <table class="table table--compact">
+              <thead>
+                <tr>
+                  <th>Book</th>
+                  <th>Issued</th>
+                  <th>Due</th>
+                  <th>Overdue</th>
+                  <th class="align-right">Fine</th>
+                  <th class="align-right">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for issue in current_loans %}
+                  <tr>
+                    <td>
+                      <div class="table__title">{{ issue.book.title }}</div>
+                      <div class="table__sub">{{ issue.book.author }} · {{ issue.book.isbn }}</div>
+                    </td>
+                    <td class="table__num">{{ issue.issue_date|date:"d M Y" }}</td>
+                    <td class="table__num">{{ issue.due_date|date:"d M Y" }}</td>
+                    <td>
+                      <span class="badge badge--{{ issue.state_tone }}">{{ issue.state_label }}</span>
+                    </td>
+                    <td class="align-right table__num">
+                      {% if issue.estimated_fine %}{{ currency }}{{ issue.estimated_fine|floatformat:2 }}{% else %}—{% endif %}
+                    </td>
+                    <td>
+                      <div class="table__actions">
+                        <form method="post" action="{% url 'admin_return_book' issue.pk %}">
+                          {% csrf_token %}
+                          <input type="hidden" name="next" value="{% url 'admin_student_detail' student.pk %}">
+                          <button type="submit" class="btn btn--secondary btn--sm">Return</button>
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          {% include "partials/_empty.html" with title="No active loans" text="This student has no books out right now." icon="book" %}
+        {% endif %}
+      </div>
+
+      <div class="card panel">
+        <div class="card__head card__head--bordered">
+          <div>
+            <h2 class="card__title">Complete borrowing history</h2>
+            <p class="card__subtitle">Permanent record — never deleted</p>
+          </div>
+        </div>
+        {% if history %}
+          <div class="table-scroll">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Book</th>
+                  <th>Issued</th>
+                  <th>Due</th>
+                  <th>Returned</th>
+                  <th>Status</th>
+                  <th class="align-right">Fine</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for issue in history %}
+                  <tr>
+                    <td>
+                      <div class="table__title">{{ issue.book.title }}</div>
+                      <div class="table__sub">{{ issue.book.isbn }}</div>
+                    </td>
+                    <td class="table__num">{{ issue.issue_date|date:"d M Y" }}</td>
+                    <td class="table__num">{{ issue.due_date|date:"d M Y" }}</td>
+                    <td class="table__num">{{ issue.return_date|date:"d M Y"|default:"—" }}</td>
+                    <td><span class="badge badge--{{ issue.state_tone }}">{{ issue.state_label }}</span></td>
+                    <td class="align-right table__num">
+                      {% if issue.fine %}
+                        <span class="badge badge--{{ issue.fine.status_tone }}">{{ currency }}{{ issue.fine.amount|floatformat:2 }}</span>
+                      {% else %}—{% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          {% include "partials/_empty.html" with title="No borrowing history" text="This student has not borrowed any books yet." icon="history" %}
+        {% endif %}
+      </div>
+
+      <div class="card panel">
+        <div class="card__head card__head--bordered">
+          <div>
+            <h2 class="card__title">Fines</h2>
+            <p class="card__subtitle">Outstanding and settled</p>
+          </div>
+          <a class="section-link" href="{% url 'admin_fines' %}">Fine desk</a>
+        </div>
+        {% if fines %}
+          <div class="table-scroll">
+            <table class="table table--compact">
+              <thead>
+                <tr>
+                  <th>Book</th>
+                  <th>Days late</th>
+                  <th>Amount</th>
+                  <th>Recorded</th>
+                  <th class="align-right">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for fine in fines %}
+                  <tr>
+                    <td class="table__title">{{ fine.issue.book.title }}</td>
+                    <td class="table__num">{{ fine.days_overdue }}</td>
+                    <td class="table__num">{{ currency }}{{ fine.amount|floatformat:2 }}</td>
+                    <td class="table__num">{{ fine.created_at|date:"d M Y" }}</td>
+                    <td class="align-right"><span class="badge badge--{{ fine.status_tone }}">{{ fine.status_label }}</span></td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          {% include "partials/_empty.html" with title="No fines" text="This student has never incurred a late return charge." icon="cash" %}
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="card">
+        <div class="card__head card__head--bordered">
+          <div>
+            <h2 class="card__title">Personal information</h2>
+            <p class="card__subtitle">Contact records</p>
+          </div>
+        </div>
+        <div class="card__body">
+          <div class="meta-list">
+            <div class="meta-list__row"><span class="meta-list__label">Full name</span><span class="meta-list__value">{{ student.full_name }}</span></div>
+            <div class="meta-list__row"><span class="meta-list__label">Username</span><span class="meta-list__value mono">{{ student.username }}</span></div>
+            <div class="meta-list__row"><span class="meta-list__label">Email</span><span class="meta-list__value">{{ student.email|default:"—" }}</span></div>
+            <div class="meta-list__row"><span class="meta-list__label">Phone</span><span class="meta-list__value">{{ student.phone|default:"—" }}</span></div>
+            <div class="meta-list__row"><span class="meta-list__label">Student ID</span><span class="meta-list__value mono">{{ profile.student_id }}</span></div>
+            <div class="meta-list__row"><span class="meta-list__label">Enrollment</span><span class="meta-list__value mono">{{ profile.enrollment_number }}</span></div>
+            <div class="meta-list__row"><span class="meta-list__label">Department</span><span class="meta-list__value">{{ profile.department }}</span></div>
+            <div class="meta-list__row"><span class="meta-list__label">Year</span><span class="meta-list__value">{{ profile.year_label }}</span></div>
+            <div class="meta-list__row"><span class="meta-list__label">Registered</span><span class="meta-list__value">{{ profile.created_at|date:"d M Y" }}</span></div>
+            <div class="meta-list__row">
+              <span class="meta-list__label">Account status</span>
+              <span class="meta-list__value"><span class="badge badge--{{ profile.account_status_tone }}">{{ profile.account_status }}</span></span>
+            </div>
+          </div>
+        </div>
+        <div class="card__footer">
+          <p class="text-xs text-muted">Passwords are hashed and cannot be viewed by staff or students.</p>
+        </div>
+      </div>
+
+      <div class="card panel">
+        <div class="card__head card__head--bordered">
+          <div>
+            <h2 class="card__title">Recent requests</h2>
+            <p class="card__subtitle">Latest 10</p>
+          </div>
+        </div>
+        {% if requests %}
+          <div class="row-list">
+            {% for req in requests %}
+              <div class="row-list__item">
+                <div class="row-list__main">
+                  <div>
+                    <div class="row-list__title truncate">{{ req.book.title }}</div>
+                    <div class="row-list__meta">{{ req.created_at|date:"d M Y" }}</div>
+                  </div>
+                </div>
+                <span class="badge badge--{{ req.status_tone }}">{{ req.get_status_display }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          {% include "partials/_empty.html" with title="No requests" text="This student has not requested any books." icon="inbox" %}
+        {% endif %}
+      </div>
+
+      {% if reservations %}
+        <div class="card panel">
+          <div class="card__head card__head--bordered">
+            <div>
+              <h2 class="card__title">Waiting list</h2>
+              <p class="card__subtitle">Reserved titles</p>
+            </div>
+          </div>
+          <div class="row-list">
+            {% for reservation in reservations %}
+              <div class="row-list__item">
+                <div class="row-list__main">
+                  <div>
+                    <div class="row-list__title truncate">{{ reservation.book.title }}</div>
+                    <div class="row-list__meta">{{ reservation.created_at|date:"d M Y" }}</div>
+                  </div>
+                </div>
+                <span class="badge badge--{{ reservation.status_tone }}">{{ reservation.get_status_display }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

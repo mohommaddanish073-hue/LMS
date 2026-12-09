@@ -1,0 +1,80 @@
+{% extends "layouts/panel.html" %}
+
+{% block title %}Return history · {{ library.library_name }}{% endblock %}
+{% block crumb %}Returns{% endblock %}
+{% block heading %}Return history{% endblock %}
+{% block subheading %}Permanent record of every returned copy, including late returns and fines.{% endblock %}
+
+{% block page_actions %}
+  <a class="btn btn--secondary" href="{% url 'admin_returns' %}">
+    <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg> Returns desk
+  </a>
+{% endblock %}
+
+{% block page_content %}
+  <form class="toolbar" method="get" action="{% url 'admin_return_history' %}">
+    <div class="toolbar__field toolbar__field--grow">
+      <label class="toolbar__label" for="q">Search history</label>
+      <div class="search-field">
+        <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+        <input class="input" type="search" id="q" name="q" value="{{ query }}" placeholder="Student, enrollment number, book title or ISBN">
+      </div>
+    </div>
+    <div class="toolbar__actions">
+      <button type="submit" class="btn btn--primary btn--sm">Search</button>
+      <a class="btn btn--ghost btn--sm" href="{% url 'admin_return_history' %}">Reset</a>
+    </div>
+  </form>
+
+  <div class="table-wrap">
+    {% if page_obj.object_list %}
+      <div class="table-scroll">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Book</th>
+              <th>Issued</th>
+              <th>Due</th>
+              <th>Returned</th>
+              <th>Status</th>
+              <th class="align-right">Fine</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for issue in page_obj %}
+              <tr>
+                <td>
+                  <a class="table__title" href="{% url 'admin_student_detail' issue.student.pk %}">{{ issue.student.full_name }}</a>
+                  <div class="table__sub mono">{{ issue.student.student_profile.student_id|default:issue.student.username }}</div>
+                </td>
+                <td>
+                  <div class="table__title">{{ issue.book.title }}</div>
+                  <div class="table__sub">{{ issue.book.author }}</div>
+                </td>
+                <td class="table__num">{{ issue.issue_date|date:"d M Y" }}</td>
+                <td class="table__num">{{ issue.due_date|date:"d M Y" }}</td>
+                <td class="table__num">{{ issue.return_date|date:"d M Y" }}</td>
+                <td>
+                  <span class="badge badge--{{ issue.state_tone }}">
+                    {% if issue.is_overdue %}{{ issue.days_overdue }} day(s) late{% else %}On time{% endif %}
+                  </span>
+                </td>
+                <td class="align-right table__num">
+                  {% if issue.fine %}
+                    <span class="badge badge--{{ issue.fine.status_tone }}">{{ currency }}{{ issue.fine.amount|floatformat:2 }} · {{ issue.fine.status_label }}</span>
+                  {% else %}
+                    <span class="text-faint">—</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include "partials/_pagination.html" %}
+    {% else %}
+      {% include "partials/_empty.html" with title="No returns recorded" text="Completed returns appear here with the fine outcome." icon="return" %}
+    {% endif %}
+  </div>
+{% endblock %}

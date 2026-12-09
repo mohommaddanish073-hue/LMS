@@ -1,0 +1,62 @@
+{% extends "layouts/panel.html" %}
+
+{% block title %}Edit {{ student.full_name }} · {{ library.library_name }}{% endblock %}
+{% block crumb %}Edit student{% endblock %}
+{% block heading %}Edit student details{% endblock %}
+{% block subheading %}{{ student.full_name }} · {{ profile.student_id }}. Passwords and roles cannot be changed here.{% endblock %}
+
+{% block page_actions %}
+  <a class="btn btn--secondary" href="{% url 'admin_student_detail' student.pk %}">
+    <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg> Back to profile
+  </a>
+{% endblock %}
+
+{% block page_content %}
+  <div class="card form-card">
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="form-section">
+          <div class="form-error-block">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+        </div>
+      {% endif %}
+
+      <div class="form-section">
+        <div class="form-section__head">
+          <h2 class="form-section__title">Personal details</h2>
+          <p class="form-section__text">Used for library correspondence and receipts.</p>
+        </div>
+        <div class="form-grid">
+          {% include "partials/_field.html" with field=form.first_name %}
+          {% include "partials/_field.html" with field=form.last_name %}
+          {% include "partials/_field.html" with field=form.email %}
+          {% include "partials/_field.html" with field=form.phone %}
+          {% include "partials/_field.html" with field=form.address full=True %}
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="form-section__head">
+          <h2 class="form-section__title">Enrollment information</h2>
+          <p class="form-section__text">Enrollment numbers must remain unique across the library.</p>
+        </div>
+        <div class="form-grid">
+          {% include "partials/_field.html" with field=form.enrollment_number %}
+          {% include "partials/_field.html" with field=form.department %}
+          {% include "partials/_field.html" with field=form.year_of_study %}
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="form-note">
+          <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
+          <span>Account status and passwords are managed separately. Use the profile page to deactivate or reactivate this account.</span>
+        </div>
+        <div class="form-actions">
+          <a class="btn btn--secondary" href="{% url 'admin_student_detail' student.pk %}">Cancel</a>
+          <button type="submit" class="btn btn--primary">Save student details</button>
+        </div>
+      </div>
+    </form>
+  </div>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends "layouts/panel.html" %}
+
+{% block title %}Borrowing history · {{ library.library_name }}{% endblock %}
+{% block crumb %}Borrowing history{% endblock %}
+{% block heading %}Borrowing history{% endblock %}
+{% block subheading %}A permanent record of every loan, return and fine on your account.{% endblock %}
+
+{% block page_content %}
+  <div class="summary-strip mb-20">
+    <div class="summary-cell">
+      <div class="summary-cell__label">Total loans</div>
+      <div class="summary-cell__value">{{ page_obj.paginator.count }}</div>
+      <div class="summary-cell__hint">All time</div>
+    </div>
+    <div class="summary-cell">
+      <div class="summary-cell__label">Fines recorded</div>
+      <div class="summary-cell__value">{{ currency }}{{ fines_total|floatformat:2 }}</div>
+      <div class="summary-cell__hint">Lifetime total</div>
+    </div>
+    <div class="summary-cell">
+      <div class="summary-cell__label">Unpaid</div>
+      <div class="summary-cell__value{% if unpaid_total %} summary-cell__value--danger{% endif %}">{{ currency }}{{ unpaid_total|floatformat:2 }}</div>
+      <div class="summary-cell__hint">Clear at the library desk</div>
+    </div>
+  </div>
+
+  <div class="card panel">
+    <div class="card__head card__head--bordered">
+      <div>
+        <h2 class="card__title">Loan record</h2>
+        <p class="card__subtitle">Newest first</p>
+      </div>
+    </div>
+
+    {% if page_obj.object_list %}
+      <div class="table-scroll">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Book</th>
+              <th>Issued</th>
+              <th>Due</th>
+              <th>Returned</th>
+              <th>Status</th>
+              <th class="align-right">Fine</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for issue in page_obj %}
+              <tr>
+                <td>
+                  <div class="table__title">{{ issue.book.title }}</div>
+                  <div class="table__sub">{{ issue.book.author }} · {{ issue.book.category.name }}</div>
+                </td>
+                <td class="table__num">{{ issue.issue_date|date:"d M Y" }}</td>
+                <td class="table__num">{{ issue.due_date|date:"d M Y" }}</td>
+                <td class="table__num">{{ issue.return_date|date:"d M Y"|default:"—" }}</td>
+                <td><span class="badge badge--{{ issue.state_tone }}">{{ issue.state_label }}</span></td>
+                <td class="align-right table__num">
+                  {% if issue.fine %}
+                    <span class="badge badge--{{ issue.fine.status_tone }}">{{ currency }}{{ issue.fine.amount|floatformat:2 }} · {{ issue.fine.status_label }}</span>
+                  {% else %}
+                    <span class="text-faint text-sm">—</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include "partials/_pagination.html" %}
+    {% else %}
+      {% include "partials/_empty.html" with title="No borrowing history yet" text="Once you borrow your first book, the full record will appear here." icon="history" %}
+    {% endif %}
+  </div>
+
+  <div class="card panel mt-24">
+    <div class="card__head card__head--bordered">
+      <div>
+        <h2 class="card__title">Fines</h2>
+        <p class="card__subtitle">Recorded for late returns</p>
+      </div>
+    </div>
+    {% if fines %}
+      <div class="table-scroll">
+        <table class="table table--compact">
+          <thead>
+            <tr>
+              <th>Book</th>
+              <th>Days late</th>
+              <th>Amount</th>
+              <th>Recorded</th>
+              <th class="align-right">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for fine in fines %}
+              <tr>
+                <td class="table__title">{{ fine.issue.book.title }}</td>
+                <td class="table__num">{{ fine.days_overdue }}</td>
+                <td class="table__num">{{ currency }}{{ fine.amount|floatformat:2 }}</td>
+                <td class="table__num">{{ fine.created_at|date:"d M Y" }}</td>
+                <td class="align-right"><span class="badge badge--{{ fine.status_tone }}">{{ fine.status_label }}</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      {% include "partials/_empty.html" with title="No fines" text="Returning books on time keeps your account clear." icon="cash" %}
+    {% endif %}
+  </div>
+{% endblock %}

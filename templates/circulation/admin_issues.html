@@ -1,0 +1,108 @@
+{% extends "layouts/panel.html" %}
+
+{% block title %}Issued books · {{ library.library_name }}{% endblock %}
+{% block crumb %}Issued books{% endblock %}
+{% block heading %}Issued books{% endblock %}
+{% block subheading %}Every active loan, its due date and the student holding the copy.{% endblock %}
+
+{% block page_actions %}
+  <a class="btn btn--secondary" href="{% url 'admin_returns' %}">Returns desk</a>
+  <a class="btn btn--primary" href="{% url 'admin_issue_create' %}">
+    <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> Issue a book
+  </a>
+{% endblock %}
+
+{% block page_content %}
+  <div class="summary-strip mb-20">
+    <div class="summary-cell">
+      <div class="summary-cell__label">Active loans</div>
+      <div class="summary-cell__value">{{ active_count }}</div>
+      <div class="summary-cell__hint">Books with students</div>
+    </div>
+    <div class="summary-cell">
+      <div class="summary-cell__label">Due today</div>
+      <div class="summary-cell__value">{{ due_today }}</div>
+      <div class="summary-cell__hint">Return reminders</div>
+    </div>
+    <div class="summary-cell">
+      <div class="summary-cell__label">Overdue</div>
+      <div class="summary-cell__value{% if overdue_count %} summary-cell__value--danger{% endif %}">{{ overdue_count }}</div>
+      <div class="summary-cell__hint">Past their due date</div>
+    </div>
+  </div>
+
+  <form class="toolbar" method="get" action="{% url 'admin_issues' %}">
+    <div class="toolbar__field toolbar__field--grow">
+      <label class="toolbar__label" for="q">Search loans</label>
+      <div class="search-field">
+        <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+        <input class="input" type="search" id="q" name="q" value="{{ query }}" placeholder="Student, enrollment number, book title or ISBN">
+      </div>
+    </div>
+    <div class="toolbar__actions">
+      <button type="submit" class="btn btn--primary btn--sm">Search</button>
+      <a class="btn btn--ghost btn--sm" href="{% url 'admin_issues' %}">Reset</a>
+    </div>
+  </form>
+
+  <div class="table-wrap">
+    {% if page_obj.object_list %}
+      <div class="table-scroll">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Book</th>
+              <th>Issued</th>
+              <th>Due date</th>
+              <th>Status</th>
+              <th class="align-right">Fine accruing</th>
+              <th class="align-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for issue in page_obj %}
+              <tr>
+                <td>
+                  <div class="person">
+                    <span class="avatar avatar--sm">{{ issue.student.initials }}</span>
+                    <div>
+                      <a class="person__name" href="{% url 'admin_student_detail' issue.student.pk %}">{{ issue.student.full_name }}</a>
+                      <div class="person__meta mono">{{ issue.student.student_profile.student_id|default:issue.student.username }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="table__title">{{ issue.book.title }}</div>
+                  <div class="table__sub">{{ issue.book.isbn }}</div>
+                </td>
+                <td class="table__num">{{ issue.issue_date|date:"d M Y" }}</td>
+                <td class="table__num">{{ issue.due_date|date:"d M Y" }}</td>
+                <td><span class="badge badge--{{ issue.state_tone }}">{{ issue.state_label }}</span></td>
+                <td class="align-right table__num">
+                  {% if issue.estimated_fine %}{{ currency }}{{ issue.estimated_fine|floatformat:2 }}{% else %}—{% endif %}
+                </td>
+                <td>
+                  <div class="table__actions">
+                    <a class="btn btn--secondary btn--sm" href="{% url 'admin_student_detail' issue.student.pk %}">Profile</a>
+                    <form method="post" action="{% url 'admin_return_book' issue.pk %}">
+                      {% csrf_token %}
+                      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                      <button type="submit" class="btn btn--soft btn--sm">Return</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include "partials/_pagination.html" %}
+    {% else %}
+      {% include "partials/_empty.html" with title="No active loans" text="Issue a book from the circulation desk to start a loan." icon="loan" %}
+      <div class="text-center mb-20">
+        <a class="btn btn--primary" href="{% url 'admin_issue_create' %}">Issue a book</a>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

@@ -1,0 +1,157 @@
+{% extends "layouts/panel.html" %}
+
+{% block title %}My profile · {{ library.library_name }}{% endblock %}
+{% block crumb %}My profile{% endblock %}
+{% block heading %}My profile{% endblock %}
+{% block subheading %}Keep your contact details current so the library can reach you.{% endblock %}
+
+{% block page_actions %}
+  <a class="btn btn--secondary" href="{% url 'password_change' %}">
+    <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> Change password
+  </a>
+{% endblock %}
+
+{% block page_content %}
+  <div class="card card--padded">
+    <div class="profile-hero">
+      <span class="avatar avatar--lg">{{ profile.user.initials }}</span>
+      <div class="profile-hero__info">
+        <div class="profile-hero__name">{{ profile.user.full_name }}</div>
+        <div class="profile-hero__meta">
+          <span class="mono">{{ profile.student_id }}</span>
+          <span class="text-faint">·</span>
+          <span>{{ profile.department }}</span>
+          <span class="text-faint">·</span>
+          <span>{{ profile.year_label }}</span>
+          <span class="badge badge--{{ profile.account_status_tone }}">{{ profile.account_status }}</span>
+        </div>
+      </div>
+      <div class="profile-hero__actions">
+        <a class="btn btn--secondary" href="{% url 'student_history' %}">Borrowing history</a>
+        <a class="btn btn--primary" href="{% url 'student_library' %}">Browse catalogue</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="summary-strip mt-20">
+    <div class="summary-cell">
+      <div class="summary-cell__label">Total borrowed</div>
+      <div class="summary-cell__value">{{ stats.total_borrowed }}</div>
+    </div>
+    <div class="summary-cell">
+      <div class="summary-cell__label">Currently issued</div>
+      <div class="summary-cell__value">{{ stats.active }}</div>
+    </div>
+    <div class="summary-cell">
+      <div class="summary-cell__label">Returned</div>
+      <div class="summary-cell__value">{{ stats.returned }}</div>
+    </div>
+    <div class="summary-cell">
+      <div class="summary-cell__label">Pending requests</div>
+      <div class="summary-cell__value">{{ stats.pending_requests }}</div>
+    </div>
+    <div class="summary-cell">
+      <div class="summary-cell__label">Unpaid fines</div>
+      <div class="summary-cell__value{% if stats.unpaid_fines %} summary-cell__value--danger{% endif %}">{{ currency }}{{ stats.unpaid_fines|floatformat:2 }}</div>
+    </div>
+  </div>
+
+  <div class="detail-split mt-20">
+    <div class="card">
+      <div class="form-section">
+        <div class="form-section__head">
+          <h2 class="form-section__title">Personal information</h2>
+          <p class="form-section__text">You can edit your contact details. Enrollment data is managed by the library.</p>
+        </div>
+
+        <form method="post" action="{% url 'profile' %}">
+          {% csrf_token %}
+          {% if form.non_field_errors %}
+            <div class="form-error-block">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+          {% endif %}
+
+          <div class="form-grid">
+            {% include "partials/_field.html" with field=form.first_name %}
+            {% include "partials/_field.html" with field=form.last_name %}
+            {% include "partials/_field.html" with field=form.email %}
+            {% include "partials/_field.html" with field=form.phone %}
+            {% include "partials/_field.html" with field=form.address full=True %}
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn--primary">Save changes</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="form-section">
+        <div class="form-section__head">
+          <h2 class="form-section__title">Security</h2>
+          <p class="form-section__text">Passwords are stored as salted hashes and cannot be viewed by anyone.</p>
+        </div>
+        <div class="flex-between flex-wrap gap-12">
+          <div class="text-sm text-muted">Change your password regularly, especially on shared devices.</div>
+          <a class="btn btn--secondary" href="{% url 'password_change' %}">Change password</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="card">
+        <div class="card__head card__head--bordered">
+          <div>
+            <h2 class="card__title">Enrollment details</h2>
+            <p class="card__subtitle">Managed by the library</p>
+          </div>
+        </div>
+        <div class="card__body">
+          <div class="meta-list">
+            <div class="meta-list__row">
+              <span class="meta-list__label">Student ID</span>
+              <span class="meta-list__value mono">{{ profile.student_id }}</span>
+            </div>
+            <div class="meta-list__row">
+              <span class="meta-list__label">Enrollment number</span>
+              <span class="meta-list__value mono">{{ profile.enrollment_number }}</span>
+            </div>
+            <div class="meta-list__row">
+              <span class="meta-list__label">Department</span>
+              <span class="meta-list__value">{{ profile.department }}</span>
+            </div>
+            <div class="meta-list__row">
+              <span class="meta-list__label">Year of study</span>
+              <span class="meta-list__value">{{ profile.year_label }}</span>
+            </div>
+            <div class="meta-list__row">
+              <span class="meta-list__label">Username</span>
+              <span class="meta-list__value">{{ profile.user.username }}</span>
+            </div>
+            <div class="meta-list__row">
+              <span class="meta-list__label">Registered</span>
+              <span class="meta-list__value">{{ profile.created_at|date:"d M Y" }}</span>
+            </div>
+            <div class="meta-list__row">
+              <span class="meta-list__label">Account status</span>
+              <span class="meta-list__value"><span class="badge badge--{{ profile.account_status_tone }}">{{ profile.account_status }}</span></span>
+            </div>
+          </div>
+        </div>
+        <div class="card__footer">
+          <p class="text-xs text-muted">Enrollment details are read-only. Contact the library desk to correct them.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card__head card__head--bordered">
+          <div>
+            <h2 class="card__title">Library rules</h2>
+            <p class="card__subtitle">Please observe</p>
+          </div>
+        </div>
+        <div class="card__body">
+          <p class="policy-body">{{ library.rules }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
