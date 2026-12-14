@@ -12,10 +12,11 @@ from datetime import timedelta
 
 from django.core.management.base import BaseCommand
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Q
 from django.utils import timezone
 
 from accounts.models import StudentProfile, create_student
+from books.covers import save_generated_cover
 from books.models import Book, Category
 from circulation.models import BookIssue, BookRequest, Fine, Reservation
 from circulation.services import refresh_overdues
@@ -143,6 +144,10 @@ class Command(BaseCommand):
         self.stdout.write(
             f"Books: {Book.objects.count()} total ({created_books} new)."
         )
+
+        library_name = LibrarySettings.load().library_name
+        for book in Book.objects.filter(Q(cover="") | Q(cover__isnull=True)):
+            save_generated_cover(book, library_name)
 
         if options["with_demo"]:
             self._create_demo_data()

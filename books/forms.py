@@ -29,6 +29,12 @@ class CategoryForm(StyledFormMixin, forms.ModelForm):
 
 
 class BookForm(StyledFormMixin, forms.ModelForm):
+    cover_from_gallery = forms.ChoiceField(
+        required=False,
+        label="Reuse a cover from the gallery",
+        help_text="Pick an existing cover, or upload a new image below. A new upload wins.",
+    )
+
     class Meta:
         model = Book
         fields = [
@@ -56,6 +62,23 @@ class BookForm(StyledFormMixin, forms.ModelForm):
             "shelf_number": "e.g. CS-A3-12",
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        choices = [("", "No gallery cover")]
+        seen = set()
+        rows = (
+            Book.objects.exclude(cover="")
+            .exclude(cover__isnull=True)
+            .order_by("title")
+            .values_list("cover", "title")
+        )
+        for path, title in rows:
+            if path in seen:
+                continue
+            seen.add(path)
+            choices.append((path, title))
+        self.fields["cover_from_gallery"].choices = choices
+
     def clean_isbn(self):
         isbn = self.cleaned_data["isbn"].strip().upper()
         qs = Book.objects.filter(isbn__iexact=isbn)
@@ -80,6 +103,10 @@ class BookForm(StyledFormMixin, forms.ModelForm):
         book = super().save(commit=False)
         active = book.issues.filter(status="issued").count() if book.pk else 0
         book.available_quantity = max(book.total_quantity - active, 0)
+        chosen_cover = self.cleaned_data.get("cover_from_gallery")
+        uploaded = self.files.get("cover") if self.is_bound else None
+        if chosen_cover and not uploaded:
+            book.cover.name = chosen_cover
         if commit:
             book.save()
         return book

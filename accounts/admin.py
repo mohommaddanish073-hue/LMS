@@ -12,7 +12,7 @@ class CustomUserAdmin(UserAdmin):
     fieldsets = UserAdmin.fieldsets + (
         (
             "Library profile",
-            {"fields": ("role", "phone", "address", "theme_preference")},
+            {"fields": ("role", "phone", "address")},
         ),
     )
     add_fieldsets = UserAdmin.add_fieldsets + (

@@ -2,6 +2,17 @@
    Responsive behaviour — 1440 / 1024 / 768 / 390 / 360 friendly
    ========================================================================== */
 
+/* Secondary table columns step aside on narrow desktops and tablets */
+@media (max-width: 1200px) {
+  .table-hide {
+    display: none !important;
+  }
+
+  .table--books {
+    min-width: 640px;
+  }
+}
+
 @media (max-width: 1280px) {
   .stat-grid {
     grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
@@ -383,6 +394,16 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .tabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+
+  .tabs__link {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
   .content {
     padding: 16px 12px 34px;
   }
@@ -399,11 +420,6 @@
   .icon-btn {
     width: 34px;
     height: 34px;
-  }
-
-  .theme-switch__btn {
-    width: 27px;
-    height: 24px;
   }
 
   .page-head__title {
@@ -480,6 +496,36 @@
 
   .summary-cell:nth-child(2) {
     border-top: 1px solid var(--border);
+  }
+}
+
+/* Tables and inline forms on small phones */
+@media (max-width: 767px) {
+  .table__actions {
+    justify-content: flex-start;
+  }
+
+  .inline-form {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .inline-form .input,
+  .inline-form .input--compact {
+    width: 100%;
+  }
+
+  .cover-picker {
+    grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
+    gap: 10px;
+  }
+
+  .stock-edit {
+    margin-top: 5px;
+  }
+
+  .table--books {
+    min-width: 560px;
   }
 }
 

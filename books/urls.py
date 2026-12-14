@@ -24,6 +24,11 @@ urlpatterns = [
         views.book_archive,
         name="admin_book_archive",
     ),
+    path(
+        "admin-panel/books/<int:pk>/stock/",
+        views.book_adjust_stock,
+        name="admin_book_stock",
+    ),
     # Admin categories
     path("admin-panel/categories/", views.admin_categories, name="admin_categories"),
     path(

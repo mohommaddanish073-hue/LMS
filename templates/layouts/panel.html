@@ -19,7 +19,6 @@
           </div>
         </div>
         <div class="topbar__right">
-          {% include "partials/_theme_switch.html" %}
           {% if is_student_user %}
             <a class="icon-btn" href="{% url 'notifications' %}" aria-label="Notification centre">
               <svg class="icon" aria-hidden="true"><use href="#i-bell"></use></svg>

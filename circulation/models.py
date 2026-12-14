@@ -203,14 +203,27 @@ class BookIssue(models.Model):
 
 
 class Fine(models.Model):
+    """A charge on a student account.
+
+    A fine with no loan is a manual charge added by the library staff, for
+    example for a damaged or lost book.
+    """
+
     issue = models.OneToOneField(
-        BookIssue, on_delete=models.CASCADE, related_name="fine"
+        BookIssue,
+        on_delete=models.CASCADE,
+        related_name="fine",
+        null=True,
+        blank=True,
     )
     student = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="fines"
     )
     amount = models.DecimalField(max_digits=8, decimal_places=2, default=0)
     days_overdue = models.PositiveIntegerField(default=0)
+    reason = models.CharField(
+        max_length=200, blank=True, help_text="Why a manual fine was added."
+    )
     is_paid = models.BooleanField(default=False, db_index=True)
     paid_at = models.DateTimeField(null=True, blank=True)
     recorded_by = models.ForeignKey(
@@ -228,6 +241,24 @@ class Fine(models.Model):
 
     def __str__(self):
         return f"Fine #{self.pk} — {self.student.full_name} — ₹{self.amount}"
+
+    @property
+    def is_manual(self):
+        return self.issue_id is None
+
+    @property
+    def title(self):
+        """Book title for a late return, or the reason for a manual charge."""
+        if self.issue_id:
+            return self.issue.book.title
+        return self.reason or "Manual charge"
+
+    @property
+    def payment_reference(self):
+        """A demo payment reference, made from the paid date and the fine id."""
+        if not self.is_paid or not self.paid_at:
+            return ""
+        return f"DEMO-{self.paid_at:%y%m%d}-{self.pk:04d}"
 
     @property
     def status_tone(self):

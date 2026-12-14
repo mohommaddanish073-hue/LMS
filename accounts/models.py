@@ -28,9 +28,6 @@ YEAR_CHOICES = [
     (5, "Post Graduate"),
 ]
 
-THEME_CHOICES = [("light", "Light"), ("dark", "Dark")]
-
-
 class User(AbstractUser):
     """Application user with an explicit role.
 
@@ -47,9 +44,6 @@ class User(AbstractUser):
     )
     phone = models.CharField(max_length=20, blank=True)
     address = models.TextField(blank=True)
-    theme_preference = models.CharField(
-        max_length=10, choices=THEME_CHOICES, default="light"
-    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

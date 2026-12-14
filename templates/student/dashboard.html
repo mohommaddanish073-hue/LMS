@@ -120,6 +120,31 @@
         {% endif %}
       </div>
 
+      {% if unpaid_fines %}
+        <div class="card panel">
+          <div class="card__head card__head--bordered">
+            <div>
+              <h2 class="card__title">Fines to pay</h2>
+              <p class="card__subtitle">Pay online in this demo</p>
+            </div>
+            <a class="section-link" href="{% url 'student_history' %}">All fines</a>
+          </div>
+          <div class="row-list">
+            {% for fine in unpaid_fines %}
+              <div class="row-list__item">
+                <div class="row-list__main">
+                  <div>
+                    <div class="row-list__title truncate">{{ fine.title }}</div>
+                    <div class="row-list__meta">{{ currency }}{{ fine.amount|floatformat:2 }} · recorded {{ fine.created_at|date:"d M Y" }}</div>
+                  </div>
+                </div>
+                <a class="btn btn--soft btn--sm" href="{% url 'student_fine_pay' fine.pk %}">Pay online</a>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
       {% if reservations %}
         <div class="card panel">
           <div class="card__head card__head--bordered">

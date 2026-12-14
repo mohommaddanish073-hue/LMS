@@ -88,7 +88,7 @@
                     <form method="post" action="{% url 'admin_return_book' issue.pk %}">
                       {% csrf_token %}
                       <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                      <button type="submit" class="btn btn--soft btn--sm">Return</button>
+                      <button type="submit" class="btn btn--soft btn--sm">Mark returned</button>
                     </form>
                   </div>
                 </td>

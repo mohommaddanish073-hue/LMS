@@ -1,7 +1,9 @@
 """Book catalogue: student browsing plus administrator CRUD."""
 
+from django.conf import settings
 from django.contrib import messages
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -11,10 +13,31 @@ from circulation.models import BookIssue, BookRequest, Reservation
 from circulation.services import cancel_open_requests_for_book
 from notifications.models import ActivityLog
 
+from .covers import save_generated_cover
 from .forms import BookForm, CategoryForm
 from .models import Book, Category
 
 PAGE_SIZE = 12
+
+
+def _cover_gallery():
+    """Existing cover files that staff can reuse without a new upload."""
+    rows = (
+        Book.objects.exclude(cover="")
+        .exclude(cover__isnull=True)
+        .order_by("title")
+        .values_list("cover", "title")
+    )
+    gallery = []
+    seen = set()
+    for path, title in rows:
+        if path in seen:
+            continue
+        seen.add(path)
+        gallery.append(
+            {"path": path, "title": title, "url": f"{settings.MEDIA_URL}{path}"}
+        )
+    return gallery
 
 
 # ---------------------------------------------------------------------------
@@ -117,7 +140,12 @@ def book_detail(request, pk):
 @admin_required
 def admin_books(request):
     books = Book.objects.select_related("category").annotate(
-        borrow_count=Count("issues", distinct=True)
+        borrow_count=Count("issues", distinct=True),
+        pending_requests=Count(
+            "requests",
+            filter=Q(requests__status=BookRequest.Status.PENDING),
+            distinct=True,
+        ),
     )
 
     query = request.GET.get("q", "").strip()
@@ -184,6 +212,10 @@ def book_create(request):
             book = form.save(commit=False)
             book.added_by = request.user
             book.save()
+            if not book.cover:
+                from dashboard.models import LibrarySettings
+
+                save_generated_cover(book, LibrarySettings.load().library_name)
             ActivityLog.record(
                 request.user,
                 "Book added",
@@ -196,7 +228,12 @@ def book_create(request):
     return render(
         request,
         "books/book_form.html",
-        {"form": form, "heading": "Add a new book", "submit_label": "Add book"},
+        {
+            "form": form,
+            "gallery": _cover_gallery(),
+            "heading": "Add a new book",
+            "submit_label": "Add book",
+        },
     )
 
 
@@ -223,6 +260,7 @@ def book_update(request, pk):
         "books/book_form.html",
         {
             "form": form,
+            "gallery": _cover_gallery(),
             "book": book,
             "heading": f"Edit “{book.title}”",
             "submit_label": "Save changes",
@@ -235,19 +273,29 @@ def book_delete(request, pk):
     book = get_object_or_404(Book, pk=pk)
 
     if request.method == "POST":
-        if book.issues.exists():
+        if book.issues.filter(status=BookIssue.Status.ISSUED).exists():
             messages.error(
                 request,
-                "This book has borrowing history and cannot be deleted. Archive it "
-                "instead to keep the records intact.",
+                "This book still has copies on loan. Mark those copies as returned "
+                "before deleting the title.",
             )
             return redirect("admin_books")
         title = book.title
-        book.delete()
+        with transaction.atomic():
+            # Remove the title and its records so the delete never fails.
+            book.issues.all().delete()
+            book.requests.all().delete()
+            book.reservations.all().delete()
+            book.delete()
         ActivityLog.record(
-            request.user, "Book deleted", f"Deleted '{title}' from the catalogue.", title
+            request.user,
+            "Book deleted",
+            f"Deleted '{title}' and its borrowing records from the catalogue.",
+            title,
         )
-        messages.success(request, f"“{title}” was deleted.")
+        messages.success(
+            request, f"“{title}” was deleted with its borrowing records."
+        )
         return redirect("admin_books")
 
     return render(
@@ -256,14 +304,83 @@ def book_delete(request, pk):
         {
             "title": "Delete book",
             "message": (
-                f"“{book.title}” will be removed permanently. This is only possible "
-                f"because it has no borrowing history."
+                f"“{book.title}” will be removed permanently together with its "
+                f"borrowing history, requests and waiting-list entries. This cannot "
+                f"be undone. Copies on loan must be returned first."
             ),
             "confirm_label": "Delete book",
             "cancel_url": "admin_books",
             "danger": True,
         },
     )
+
+
+@admin_required
+@require_POST
+def book_adjust_stock(request, pk):
+    """Add or remove one copy from the catalogue without opening the edit form."""
+    book = get_object_or_404(Book, pk=pk)
+    direction = request.POST.get("direction")
+    active = book.issues.filter(status=BookIssue.Status.ISSUED).count()
+
+    if direction == "add":
+        if book.total_quantity >= 999:
+            messages.error(request, "A title cannot have more than 999 copies.")
+        else:
+            book.total_quantity += 1
+            book.available_quantity = max(book.total_quantity - active, 0)
+            book.save(
+                update_fields=["total_quantity", "available_quantity", "updated_at"]
+            )
+            ActivityLog.record(
+                request.user,
+                "Stock updated",
+                f"Added one copy of '{book.title}' "
+                f"({book.available_quantity} of {book.total_quantity} available).",
+                book.title,
+            )
+            messages.success(
+                request,
+                f"One copy added to “{book.title}”. "
+                f"Now {book.total_quantity} in total.",
+            )
+    elif direction == "remove":
+        if book.total_quantity - 1 < active:
+            messages.error(
+                request,
+                f"{active} cop{'y is' if active == 1 else 'ies are'} on loan. "
+                f"Return them before you remove another copy.",
+            )
+        elif book.total_quantity <= 1:
+            messages.error(
+                request,
+                "A title must keep at least one copy. Delete the book instead.",
+            )
+        else:
+            book.total_quantity -= 1
+            book.available_quantity = max(book.total_quantity - active, 0)
+            book.save(
+                update_fields=["total_quantity", "available_quantity", "updated_at"]
+            )
+            ActivityLog.record(
+                request.user,
+                "Stock updated",
+                f"Removed one copy of '{book.title}' "
+                f"({book.available_quantity} of {book.total_quantity} available).",
+                book.title,
+            )
+            messages.success(
+                request,
+                f"One copy removed from “{book.title}”. "
+                f"Now {book.total_quantity} in total.",
+            )
+    else:
+        messages.error(request, "Unknown stock action.")
+
+    target = request.POST.get("next", "")
+    if target.startswith("/") and not target.startswith("//"):
+        return redirect(target)
+    return redirect("admin_books")
 
 
 @admin_required

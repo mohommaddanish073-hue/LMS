@@ -53,6 +53,11 @@ urlpatterns = [
     path("student/my-books/", views.student_my_books, name="student_my_books"),
     path("student/history/", views.student_history, name="student_history"),
     path(
+        "student/fines/<int:pk>/pay/",
+        views.student_fine_pay,
+        name="student_fine_pay",
+    ),
+    path(
         "student/reservations/<int:pk>/new/",
         views.student_reserve_book,
         name="student_reserve_book",

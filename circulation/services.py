@@ -74,6 +74,12 @@ def create_request(*, student, book, note=""):
 
 @transaction.atomic
 def approve_request(*, request_obj, staff, note=""):
+    """Approve a request and issue the copy in the same step.
+
+    Returns ``(request_obj, issue)``. The stock count drops immediately, so the
+    loan appears in the staff issue list and in the student's My books page at
+    once.
+    """
     request_obj = BookRequest.objects.select_for_update().get(pk=request_obj.pk)
     if request_obj.status != BookRequest.Status.PENDING:
         raise ValidationError("Only pending requests can be approved.")
@@ -101,6 +107,20 @@ def approve_request(*, request_obj, staff, note=""):
             f"{settings_obj.max_books_per_student} books."
         )
 
+    today = timezone.localdate()
+    due = today + timedelta(days=settings_obj.loan_duration_days)
+    issue = BookIssue.objects.create(
+        book=book,
+        student=student,
+        request=request_obj,
+        issue_date=today,
+        due_date=due,
+        issued_by=staff,
+    )
+    Book.objects.filter(pk=book.pk).update(
+        available_quantity=F("available_quantity") - 1
+    )
+
     request_obj.status = BookRequest.Status.APPROVED
     request_obj.decided_by = staff
     request_obj.decided_at = timezone.now()
@@ -108,21 +128,28 @@ def approve_request(*, request_obj, staff, note=""):
     request_obj.save(
         update_fields=["status", "decided_by", "decided_at", "admin_note", "updated_at"]
     )
+    Reservation.objects.filter(
+        book=book,
+        student=student,
+        status__in=[Reservation.Status.WAITING, Reservation.Status.READY],
+    ).update(status=Reservation.Status.FULFILLED, updated_at=timezone.now())
+
     notify(
         student,
         "Request approved",
-        f"Your request for '{book.title}' was approved. Collect it from the "
-        f"circulation desk.",
-        "request",
-        "/student/requests/",
+        f"Your request for '{book.title}' was approved and the book was issued "
+        f"to you. Please return it by {due:%d %b %Y}.",
+        "issue",
+        "/student/my-books/",
     )
     ActivityLog.record(
         staff,
         "Request approved",
-        f"Approved {student.full_name}'s request for '{book.title}'.",
+        f"Approved {student.full_name}'s request for '{book.title}' and issued a "
+        f"copy. Due {due}.",
         book.title,
     )
-    return request_obj
+    return request_obj, issue
 
 
 @transaction.atomic
@@ -280,6 +307,51 @@ def issue_book(*, book_id, student, staff, due_date=None, request_obj=None):
 
 
 @transaction.atomic
+def change_due_date(*, issue, new_due_date, staff):
+    """Give an active loan a new due date.
+
+    Extending a loan clears the overdue fine that was accruing and lets the
+    due-soon reminder run again for the new date.
+    """
+    issue = BookIssue.objects.select_for_update().get(pk=issue.pk)
+    if issue.status != BookIssue.Status.ISSUED:
+        raise ValidationError("Only an active loan can get a new due date.")
+
+    today = timezone.localdate()
+    if new_due_date < issue.issue_date:
+        raise ValidationError("The due date cannot be before the issue date.")
+    if new_due_date < today:
+        raise ValidationError("Choose today or a later date.")
+    if new_due_date == issue.due_date:
+        raise ValidationError("That is already the due date.")
+
+    old_due = issue.due_date
+    issue.due_date = new_due_date
+    issue.due_reminder_sent = False
+    issue.save(update_fields=["due_date", "due_reminder_sent", "updated_at"])
+
+    if new_due_date >= today:
+        Fine.objects.filter(issue=issue, is_paid=False).delete()
+
+    notify(
+        issue.student,
+        "Due date changed",
+        f"The due date for '{issue.book.title}' is now "
+        f"{new_due_date:%d %b %Y} (was {old_due:%d %b %Y}).",
+        "due",
+        "/student/my-books/",
+    )
+    ActivityLog.record(
+        staff,
+        "Due date changed",
+        f"'{issue.book.title}' held by {student_label(issue.student)}: due "
+        f"{old_due} changed to {new_due_date}.",
+        issue.book.title,
+    )
+    return issue
+
+
+@transaction.atomic
 def return_book(*, issue, staff):
     issue = BookIssue.objects.select_for_update().get(pk=issue.pk)
     if issue.status == BookIssue.Status.RETURNED:
@@ -367,6 +439,75 @@ def promote_next_reservation(book):
 # ---------------------------------------------------------------------------
 # Fines
 # ---------------------------------------------------------------------------
+@transaction.atomic
+def add_manual_fine(*, student, amount, reason, staff):
+    """Add a fine that is not tied to a loan, e.g. for a damaged book."""
+    amount = _quantize(amount)
+    reason = reason.strip()
+    if amount <= 0:
+        raise ValidationError("Enter an amount above zero.")
+    if not reason:
+        raise ValidationError("Write a reason for the fine.")
+
+    fine = Fine.objects.create(
+        student=student,
+        amount=amount,
+        days_overdue=0,
+        reason=reason[:200],
+        recorded_by=staff,
+    )
+    notify(
+        student,
+        "Fine added",
+        f"A fine of ₹{amount} was added to your account: {fine.reason}. "
+        f"Pay it at the library desk.",
+        "fine",
+        "/student/history/",
+    )
+    ActivityLog.record(
+        staff,
+        "Fine added",
+        f"Added a ₹{amount} fine to {student_label(student)}: {fine.reason}.",
+        f"Fine #{fine.pk}",
+    )
+    return fine
+
+
+@transaction.atomic
+def pay_fine_online(*, fine, student):
+    """Settle a student's fine through the demo online payment page.
+
+    This is a demonstration only. No payment gateway is contacted and no card
+    details are stored.
+    """
+    fine = Fine.objects.select_for_update().select_related("student").get(pk=fine.pk)
+    if fine.student_id != student.pk:
+        raise ValidationError("You can only pay your own fines.")
+    if fine.is_paid:
+        raise ValidationError("This fine is already paid.")
+
+    fine.is_paid = True
+    fine.paid_at = timezone.now()
+    fine.recorded_by = student
+    fine.save(update_fields=["is_paid", "paid_at", "recorded_by", "updated_at"])
+    notify(
+        student,
+        "Fine paid online",
+        f"Your fine of ₹{fine.amount} was paid through the demo online payment. "
+        f"Reference {fine.payment_reference}.",
+        "fine",
+        "/student/history/",
+    )
+    ActivityLog.record(
+        student,
+        "Fine paid online",
+        f"{student.full_name} paid ₹{fine.amount} with the demo online payment "
+        f"(reference {fine.payment_reference}).",
+        f"Fine #{fine.pk}",
+    )
+    return fine
+
+
 @transaction.atomic
 def mark_fine_paid(*, fine, staff):
     fine = Fine.objects.select_for_update().get(pk=fine.pk)

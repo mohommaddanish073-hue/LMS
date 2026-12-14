@@ -64,15 +64,16 @@
   <div class="table-wrap">
     {% if page_obj.object_list %}
       <div class="table-scroll">
-        <table class="table">
+        <table class="table table--books">
           <thead>
             <tr>
               <th>Book</th>
-              <th>Category</th>
-              <th>ISBN</th>
-              <th>Shelf</th>
+              <th class="table-hide">Category</th>
+              <th class="table-hide">ISBN</th>
+              <th class="table-hide">Shelf</th>
               <th>Stock</th>
-              <th class="align-center">Loans</th>
+              <th class="align-center table-hide">Loans</th>
+              <th class="align-center">Requests</th>
               <th>Status</th>
               <th class="align-right">Actions</th>
             </tr>
@@ -93,16 +94,38 @@
                     </div>
                   </div>
                 </td>
-                <td><span class="badge badge--neutral">{{ book.category.name }}</span></td>
-                <td><span class="mono">{{ book.isbn }}</span></td>
-                <td>{{ book.shelf_number|default:"—" }}</td>
+                <td class="table-hide"><span class="badge badge--neutral">{{ book.category.name }}</span></td>
+                <td class="table-hide"><span class="mono">{{ book.isbn }}</span></td>
+                <td class="table-hide">{{ book.shelf_number|default:"—" }}</td>
                 <td>
                   <div class="table__title">{{ book.available_quantity }} / {{ book.total_quantity }}</div>
                   <div class="progress progress--thin mt-4" style="min-width:110px;">
                     <span class="progress__bar{% if book.available_quantity == 0 %} progress__bar--danger{% elif book.available_quantity <= 2 %} progress__bar--warning{% else %} progress__bar--success{% endif %}" style="width: {% widthratio book.available_quantity book.total_quantity 100 %}%"></span>
                   </div>
+                  <div class="stock-edit">
+                    <form method="post" action="{% url 'admin_book_stock' book.pk %}" class="stock-form">
+                      {% csrf_token %}
+                      <input type="hidden" name="direction" value="remove">
+                      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                      <button type="submit" class="stock-btn" title="Remove one copy" aria-label="Remove one copy of {{ book.title }}">−</button>
+                    </form>
+                    <span class="text-xs text-muted">copies</span>
+                    <form method="post" action="{% url 'admin_book_stock' book.pk %}" class="stock-form">
+                      {% csrf_token %}
+                      <input type="hidden" name="direction" value="add">
+                      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                      <button type="submit" class="stock-btn" title="Add one copy" aria-label="Add one copy of {{ book.title }}">+</button>
+                    </form>
+                  </div>
                 </td>
-                <td class="align-center table__num">{{ book.borrow_count }}</td>
+                <td class="align-center table__num table-hide">{{ book.borrow_count }}</td>
+                <td class="align-center table__num">
+                  {% if book.pending_requests %}
+                    <span class="badge badge--warning">{{ book.pending_requests }}</span>
+                  {% else %}
+                    <span class="text-faint">—</span>
+                  {% endif %}
+                </td>
                 <td>
                   {% if book.is_active %}
                     <span class="badge badge--success badge--dot">Active</span>

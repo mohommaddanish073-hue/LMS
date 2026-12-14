@@ -67,6 +67,21 @@
   white-space: nowrap;
 }
 
+.due-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+}
+
+.due-form .input {
+  width: 132px;
+  min-width: 0;
+  padding: 6px 8px;
+  font-size: 12.5px;
+}
+
 .table__actions {
   display: flex;
   align-items: center;
@@ -77,6 +92,40 @@
 
 .table .align-right {
   text-align: right;
+}
+
+.stock-edit {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+.stock-form {
+  margin: 0;
+}
+
+.stock-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.stock-btn:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
 }
 
 .table .align-center {
@@ -109,7 +158,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(150deg, #eef2ff, #e0e7ff);
+  background: linear-gradient(150deg, #f0f5fb, #dfe9f5);
   color: var(--primary-strong);
   font-weight: 700;
   font-size: 14px;

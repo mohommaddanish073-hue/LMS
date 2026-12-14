@@ -1,57 +1,68 @@
 /* ==========================================================================
    Library Management System — core design system
-   Light theme is the default. Dark theme overrides live in themes.css.
+   Light theme only. Palette: deep navy, slate and soft paper neutrals.
    ========================================================================== */
 
 :root {
   color-scheme: light;
 
   /* Surfaces */
-  --bg: #f8fafc;
-  --bg-subtle: #f1f5f9;
+  --bg: #f4f6f9;
+  --bg-subtle: #eef1f5;
   --surface: #ffffff;
-  --surface-2: #f8fafc;
-  --surface-3: #f1f5f9;
+  --surface-2: #f7f9fb;
+  --surface-3: #eff2f6;
 
   /* Text */
-  --text: #172033;
-  --text-muted: #64748b;
-  --text-faint: #94a3b8;
+  --text: #1b2431;
+  --text-muted: #5a6b7f;
+  --text-faint: #8a97a8;
   --text-inverse: #ffffff;
 
   /* Lines */
-  --border: #e5e7eb;
-  --border-strong: #d7dee8;
+  --border: #e1e7ee;
+  --border-strong: #cbd6e2;
 
-  /* Brand */
-  --primary: #4f46e5;
-  --primary-strong: #4338ca;
-  --primary-soft: #eef2ff;
-  --primary-border: #dbe1ff;
-  --primary-ring: rgba(79, 70, 229, 0.16);
+  /* Brand — deep navy with a warm brass accent */
+  --primary: #1d3557;
+  --primary-strong: #142740;
+  --primary-soft: #eef3f9;
+  --primary-border: #d6e2ef;
+  --primary-ring: rgba(29, 53, 87, 0.16);
+
+  --accent: #a97a35;
+  --accent-soft: #fbf4e6;
+  --accent-border: #eedfc2;
+
+  /* Sidebar */
+  --sidebar-bg: #14273f;
+  --sidebar-bg-soft: rgba(255, 255, 255, 0.07);
+  --sidebar-border: rgba(255, 255, 255, 0.09);
+  --sidebar-text: rgba(228, 238, 248, 0.78);
+  --sidebar-muted: rgba(228, 238, 248, 0.5);
 
   /* Status */
-  --success: #127a53;
-  --success-soft: #ecfdf3;
-  --success-border: #c7f0da;
+  --success: #1a7a53;
+  --success-soft: #edf8f2;
+  --success-border: #c9e8d8;
 
-  --warning: #a1620a;
-  --warning-soft: #fffbeb;
-  --warning-border: #fde9b8;
+  --warning: #96650a;
+  --warning-soft: #fdf7e8;
+  --warning-border: #f0e0b8;
 
-  --danger: #b42318;
-  --danger-soft: #fef3f2;
-  --danger-border: #fbd7d3;
+  --danger: #b02a24;
+  --danger-soft: #fcf2f1;
+  --danger-border: #f1d5d2;
 
-  --info: #0b6a8f;
-  --info-soft: #f0f9ff;
-  --info-border: #cfe9f8;
+  --info: #0f6280;
+  --info-soft: #eff8fb;
+  --info-border: #cbe6ef;
 
   /* Elevation */
-  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 12px -8px rgba(15, 23, 42, 0.18);
-  --shadow-md: 0 12px 28px -18px rgba(15, 23, 42, 0.28), 0 2px 6px rgba(15, 23, 42, 0.04);
-  --shadow-lg: 0 28px 60px -32px rgba(15, 23, 42, 0.35);
+  --shadow-xs: 0 1px 2px rgba(20, 39, 64, 0.05);
+  --shadow-sm: 0 1px 2px rgba(20, 39, 64, 0.06), 0 4px 12px -8px rgba(20, 39, 64, 0.2);
+  --shadow-md: 0 12px 28px -18px rgba(20, 39, 64, 0.3), 0 2px 6px rgba(20, 39, 64, 0.05);
+  --shadow-lg: 0 28px 60px -32px rgba(20, 39, 64, 0.38);
 
   /* Shape */
   --radius-xs: 8px;
@@ -294,7 +305,7 @@ hr {
   background: var(--primary);
   border-color: var(--primary);
   color: #fff;
-  box-shadow: 0 1px 2px rgba(79, 70, 229, 0.28);
+  box-shadow: 0 1px 2px rgba(29, 53, 87, 0.26);
 }
 
 .btn--primary:hover {
@@ -993,7 +1004,7 @@ hr {
   justify-content: space-between;
   gap: 40px;
   padding: 48px 52px;
-  background: #131c31;
+  background: #10233a;
   color: #e6ecf8;
 }
 
@@ -1004,7 +1015,7 @@ hr {
   width: 540px;
   height: 540px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(99, 102, 241, 0.36), transparent 62%);
+  background: radial-gradient(circle, rgba(91, 139, 178, 0.34), transparent 62%);
   pointer-events: none;
 }
 
@@ -1015,7 +1026,7 @@ hr {
   width: 480px;
   height: 480px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.18), transparent 65%);
+  background: radial-gradient(circle, rgba(169, 122, 53, 0.22), transparent 65%);
   pointer-events: none;
 }
 
@@ -1116,7 +1127,7 @@ hr {
   border-radius: 11px;
   background: var(--primary);
   color: #fff;
-  box-shadow: 0 6px 16px -8px rgba(79, 70, 229, 0.9);
+  box-shadow: 0 6px 16px -8px rgba(20, 39, 64, 0.55);
   flex: none;
 }
 
@@ -1142,7 +1153,7 @@ hr {
 
 .auth__aside .brand__mark {
   background: #fff;
-  color: #131c31;
+  color: #10233a;
 }
 
 .auth__aside .brand__name {
@@ -1195,7 +1206,7 @@ hr {
   border-radius: 9px;
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #c7d2fe;
+  color: #cfe0ee;
   flex: none;
 }
 

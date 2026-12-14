@@ -1,6 +1,6 @@
 """Administrator dashboard, student management, reports and settings."""
 
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib import messages
@@ -17,8 +17,9 @@ from accounts.forms import AdminStudentEditForm
 from accounts.models import DEPARTMENT_CHOICES, YEAR_CHOICES, StudentProfile, User
 from accounts.permissions import admin_required, student_required
 from books.models import Book, Category
+from circulation.forms import ManualFineForm
 from circulation.models import BookIssue, BookRequest, Fine, Reservation
-from circulation.services import refresh_overdues
+from circulation.services import add_manual_fine, change_due_date, refresh_overdues
 from notifications.models import ActivityLog, Notification
 
 from .forms import LibrarySettingsForm
@@ -293,8 +294,69 @@ def student_detail(request, pk):
             "reservations": Reservation.objects.filter(student=student)
             .select_related("book")
             .order_by("-created_at")[:5],
+            "today": timezone.localdate(),
+            "fine_form": ManualFineForm(),
         },
     )
+
+
+@admin_required
+@require_POST
+def student_change_due_date(request, pk, issue_pk):
+    """Set a new due date for one of this student's active loans."""
+    profile = _get_student(pk)
+    issue = get_object_or_404(BookIssue, pk=issue_pk, student=profile.user)
+
+    if request.POST.get("extend"):
+        new_due = timezone.localdate() + timedelta(
+            days=LibrarySettings.load().loan_duration_days
+        )
+    else:
+        raw = request.POST.get("due_date", "").strip()
+        try:
+            new_due = date.fromisoformat(raw)
+        except ValueError:
+            messages.error(request, "Choose a valid due date.")
+            return redirect("admin_student_detail", pk=profile.user_id)
+
+    try:
+        change_due_date(issue=issue, new_due_date=new_due, staff=request.user)
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0] if exc.messages else str(exc))
+    else:
+        messages.success(
+            request,
+            f"Due date for “{issue.book.title}” is now {new_due:%d %b %Y}.",
+        )
+    return redirect("admin_student_detail", pk=profile.user_id)
+
+
+@admin_required
+@require_POST
+def student_add_fine(request, pk):
+    """Add a manual fine, such as a charge for a damaged book."""
+    profile = _get_student(pk)
+    form = ManualFineForm(request.POST)
+    if not form.is_valid():
+        first = next(iter(form.errors.values()))[0]
+        messages.error(request, first)
+        return redirect("admin_student_detail", pk=profile.user_id)
+
+    try:
+        fine = add_manual_fine(
+            student=profile.user,
+            amount=form.cleaned_data["amount"],
+            reason=form.cleaned_data["reason"],
+            staff=request.user,
+        )
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0] if exc.messages else str(exc))
+    else:
+        messages.success(
+            request,
+            f"Added a fine of ₹{fine.amount} to {profile.user.full_name}.",
+        )
+    return redirect("admin_student_detail", pk=profile.user_id)
 
 
 @admin_required
@@ -643,7 +705,7 @@ def student_dashboard(request):
         {
             "label": "Outstanding fines",
             "value": f"₹{unpaid:.2f}",
-            "hint": "Payable at the desk",
+            "hint": "Pay online or at the desk",
             "icon": "cash",
             "tone": "danger" if unpaid else "success",
         },
@@ -665,6 +727,9 @@ def student_dashboard(request):
             "recent_books": recent_books,
             "popular_books": popular_books,
             "reservations": reservations[:4],
+            "unpaid_fines": Fine.objects.filter(student=student, is_paid=False)
+            .select_related("issue", "issue__book")
+            .order_by("-created_at")[:5],
             "notifications": Notification.objects.filter(user=student)[:4],
         },
     )

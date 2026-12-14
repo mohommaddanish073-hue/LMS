@@ -7,7 +7,6 @@ urlpatterns = [
     path("admin-login/", views.AdminLoginView.as_view(), name="admin_login"),
     path("logout/", views.logout_view, name="logout"),
     path("register/", views.RegisterView.as_view(), name="register"),
-    path("theme/", views.set_theme, name="set_theme"),
     path("profile/", views.profile, name="profile"),
     path(
         "password/change/",

@@ -12,7 +12,7 @@ from accounts.permissions import admin_required, student_required
 from books.models import Book
 from notifications.models import ActivityLog
 
-from .forms import IssueBookForm, RejectRequestForm
+from .forms import DemoCardForm, IssueBookForm, RejectRequestForm
 from .models import BookIssue, BookRequest, Fine, Reservation
 from .services import (
     approve_request,
@@ -21,6 +21,7 @@ from .services import (
     create_request,
     issue_book,
     mark_fine_paid,
+    pay_fine_online,
     reject_request,
     reserve_book,
     return_book,
@@ -124,14 +125,16 @@ def admin_approve_request(request, pk):
     book_request = get_object_or_404(BookRequest, pk=pk)
     note = request.POST.get("note", "")
     try:
-        approve_request(request_obj=book_request, staff=request.user, note=note)
+        _request, issue = approve_request(
+            request_obj=book_request, staff=request.user, note=note
+        )
     except ValidationError as exc:
         messages.error(request, _error_message(exc))
     else:
         messages.success(
             request,
-            f"Approved the request for “{book_request.book.title}”. Issue the copy "
-            f"when the student collects it.",
+            f"Approved and issued “{issue.book.title}” to "
+            f"{issue.student.full_name}. Due {issue.due_date:%d %b %Y}.",
         )
     return _redirect_back(request, "admin_requests")
 
@@ -465,6 +468,34 @@ def student_history(request):
             "unpaid_total": unpaid_total,
         },
     )
+
+
+@student_required
+def student_fine_pay(request, pk):
+    """Demo online fine payment. No gateway is used and no card is stored."""
+    fine = get_object_or_404(
+        Fine.objects.select_related("issue", "issue__book"),
+        pk=pk,
+        student=request.user,
+    )
+    form = DemoCardForm()
+
+    if request.method == "POST" and not fine.is_paid:
+        form = DemoCardForm(request.POST)
+        if form.is_valid():
+            try:
+                pay_fine_online(fine=fine, student=request.user)
+            except ValidationError as exc:
+                messages.error(request, _error_message(exc))
+            else:
+                messages.success(
+                    request,
+                    f"Demo payment of ₹{fine.amount} received. "
+                    f"Reference {fine.payment_reference}.",
+                )
+                return redirect("student_fine_pay", pk=fine.pk)
+
+    return render(request, "student/pay_fine.html", {"fine": fine, "form": form})
 
 
 @student_required

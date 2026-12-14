@@ -21,6 +21,16 @@ urlpatterns = [
         views.student_toggle_active,
         name="admin_student_toggle",
     ),
+    path(
+        "admin-panel/students/<int:pk>/loans/<int:issue_pk>/due/",
+        views.student_change_due_date,
+        name="admin_student_due",
+    ),
+    path(
+        "admin-panel/students/<int:pk>/fines/add/",
+        views.student_add_fine,
+        name="admin_student_fine",
+    ),
     path("admin-panel/reports/", views.reports, name="admin_reports"),
     path("admin-panel/settings/", views.admin_settings, name="admin_settings"),
     path("admin-panel/activity/", views.activity_log, name="admin_activity"),

@@ -1,4 +1,4 @@
-"""Authentication, theme preference and personal profile."""
+"""Authentication and personal profile."""
 
 from django.contrib import messages
 from django.contrib.auth import logout as auth_logout
@@ -14,7 +14,6 @@ from django.contrib.auth.views import (
 from django.db.models import Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
-from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from django.views.generic import FormView
 
@@ -32,14 +31,6 @@ from .forms import (
 )
 from .models import StudentProfile
 from .permissions import is_admin, student_required
-
-THEMES = ("light", "dark")
-
-
-def _sync_theme(request, user):
-    preference = user.theme_preference if user.theme_preference in THEMES else "light"
-    request.session["theme"] = preference
-
 
 class RegisterView(FormView):
     template_name = "accounts/register.html"
@@ -68,7 +59,6 @@ class StudentLoginView(LoginView):
 
     def form_valid(self, form):
         response = super().form_valid(form)
-        _sync_theme(self.request, self.request.user)
         messages.success(
             self.request, f"Welcome back, {self.request.user.full_name}."
         )
@@ -95,7 +85,6 @@ class AdminLoginView(LoginView):
 
     def form_valid(self, form):
         response = super().form_valid(form)
-        _sync_theme(self.request, self.request.user)
         messages.success(
             self.request,
             f"Administrator session started for {self.request.user.full_name}.",
@@ -115,29 +104,6 @@ def logout_view(request):
     auth_logout(request)
     messages.info(request, "You have been signed out.")
     return redirect("login")
-
-
-@require_POST
-def set_theme(request):
-    """Persist the chosen theme in the session and on the user account."""
-    choice = request.POST.get("theme")
-    if choice not in THEMES:
-        messages.error(request, "Unsupported theme option.")
-        return redirect("home")
-
-    request.session["theme"] = choice
-    if request.user.is_authenticated:
-        request.user.theme_preference = choice
-        request.user.save(update_fields=["theme_preference", "updated_at"])
-
-    next_url = request.POST.get("next") or "/"
-    if not url_has_allowed_host_and_scheme(
-        next_url,
-        allowed_hosts={request.get_host()},
-        require_https=request.is_secure(),
-    ):
-        next_url = "/"
-    return redirect(next_url)
 
 
 @student_required

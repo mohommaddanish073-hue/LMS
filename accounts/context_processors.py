@@ -1,10 +1,8 @@
-"""Global template context: theme, library settings and navigation badges."""
+"""Global template context: library settings and navigation badges."""
 
 from django.utils.functional import SimpleLazyObject
 
 from .permissions import is_admin, is_student
-
-VALID_THEMES = ("light", "dark")
 
 
 def library_context(request):
@@ -13,16 +11,6 @@ def library_context(request):
 
     user = getattr(request, "user", None)
     authenticated = bool(user and user.is_authenticated)
-
-    theme = request.session.get("theme")
-    if theme not in VALID_THEMES:
-        theme = None
-    if theme is None:
-        if authenticated and user.theme_preference in VALID_THEMES:
-            theme = user.theme_preference
-        else:
-            theme = "light"
-        request.session["theme"] = theme
 
     def _unread_count():
         if not authenticated:
@@ -40,7 +28,6 @@ def library_context(request):
         return LibrarySettings.load()
 
     return {
-        "theme": theme,
         "library": SimpleLazyObject(_library),
         "currency": "₹",
         "is_admin_user": is_admin(user),

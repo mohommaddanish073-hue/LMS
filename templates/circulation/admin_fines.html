@@ -78,15 +78,20 @@
                   <div class="table__sub mono">{{ fine.student.student_profile.student_id|default:fine.student.username }}</div>
                 </td>
                 <td>
-                  <div class="table__title">{{ fine.issue.book.title }}</div>
-                  <div class="table__sub">Due {{ fine.issue.due_date|date:"d M Y" }}</div>
+                  <div class="table__title">{{ fine.title }}</div>
+                  {% if fine.is_manual %}
+                    <div class="table__sub">Manual charge</div>
+                  {% else %}
+                    <div class="table__sub">Due {{ fine.issue.due_date|date:"d M Y" }}</div>
+                  {% endif %}
                 </td>
-                <td class="align-center table__num">{{ fine.days_overdue }}</td>
+                <td class="align-center table__num">{% if fine.is_manual %}—{% else %}{{ fine.days_overdue }}{% endif %}</td>
                 <td class="align-right table__num text-strong">{{ currency }}{{ fine.amount|floatformat:2 }}</td>
                 <td class="table__num">{{ fine.created_at|date:"d M Y" }}</td>
                 <td>
                   <span class="badge badge--{{ fine.status_tone }}">{{ fine.status_label }}</span>
                   {% if fine.is_paid and fine.paid_at %}<div class="table__sub">{{ fine.paid_at|date:"d M Y" }}</div>{% endif %}
+                  {% if fine.payment_reference %}<div class="table__sub mono">{{ fine.payment_reference }}</div>{% endif %}
                 </td>
                 <td>
                   <div class="table__actions">
