@@ -1,0 +1,77 @@
+{% extends "layouts/panel.html" %}
+
+{% block title %}Categories · {{ library.library_name }}{% endblock %}
+{% block crumb %}Categories{% endblock %}
+{% block heading %}Categories{% endblock %}
+{% block subheading %}Organise the catalogue into subject areas. Categories with assigned books cannot be deleted.{% endblock %}
+
+{% block page_actions %}
+  <a class="btn btn--primary" href="{% url 'admin_category_create' %}">
+    <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> Add category
+  </a>
+{% endblock %}
+
+{% block page_content %}
+  <form class="toolbar" method="get" action="{% url 'admin_categories' %}">
+    <div class="toolbar__field toolbar__field--grow">
+      <label class="toolbar__label" for="q">Search categories</label>
+      <div class="search-field">
+        <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+        <input class="input" type="search" id="q" name="q" value="{{ query }}" placeholder="Category name">
+      </div>
+    </div>
+    <div class="toolbar__actions">
+      <button type="submit" class="btn btn--primary btn--sm">Search</button>
+      <a class="btn btn--ghost btn--sm" href="{% url 'admin_categories' %}">Reset</a>
+    </div>
+  </form>
+
+  <div class="table-wrap">
+    {% if categories %}
+      <div class="table-scroll">
+        <table class="table table--compact">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Slug</th>
+              <th class="align-center">Titles</th>
+              <th class="align-center">Active titles</th>
+              <th>Created</th>
+              <th class="align-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for category in categories %}
+              <tr>
+                <td>
+                  <div class="table__title">{{ category.name }}</div>
+                  <div class="table__sub">{{ category.description|default:"No description"|truncatechars:70 }}</div>
+                </td>
+                <td><span class="mono">{{ category.slug }}</span></td>
+                <td class="align-center table__num">{{ category.total_books }}</td>
+                <td class="align-center table__num">{{ category.available_books }}</td>
+                <td class="table__num">{{ category.created_at|date:"d M Y" }}</td>
+                <td>
+                  <div class="table__actions">
+                    <a class="btn btn--secondary btn--sm" href="{% url 'admin_books' %}?category={{ category.pk }}">View books</a>
+                    <a class="btn btn--icon" href="{% url 'admin_category_edit' category.pk %}" title="Edit category">
+                      <svg class="icon icon--sm" aria-hidden="true"><use href="#i-edit"></use></svg>
+                    </a>
+                    <a class="btn btn--icon" href="{% url 'admin_category_delete' category.pk %}" title="Delete category">
+                      <svg class="icon icon--sm" aria-hidden="true"><use href="#i-trash"></use></svg>
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      {% include "partials/_empty.html" with title="No categories found" text="Create subject categories to keep the catalogue organised." icon="tag" %}
+      <div class="text-center mb-20">
+        <a class="btn btn--primary" href="{% url 'admin_category_create' %}">Add a category</a>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

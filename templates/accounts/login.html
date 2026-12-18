@@ -1,0 +1,43 @@
+{% extends "layouts/auth.html" %}
+
+{% block title %}Student sign in · {{ library.library_name }}{% endblock %}
+{% block aside_headline %}Your reading, in one place.{% endblock %}
+{% block aside_text %}Track borrowed books, request new titles and keep an eye on due dates from a single student workspace.{% endblock %}
+
+{% block auth_content %}
+  <div class="auth__head">
+    <div>
+      <p class="eyebrow">Student access</p>
+      <h2 class="auth__title">Welcome back</h2>
+      <p class="auth__subtitle">Sign in with the account issued by your library.</p>
+    </div>
+  </div>
+
+  <form method="post" action="{% url 'login' %}">
+    {% csrf_token %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+    {% if form.non_field_errors %}
+      <div class="form-error-block">
+        {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="stack stack--tight">
+      {% include "partials/_field.html" with field=form.username %}
+      {% include "partials/_field.html" with field=form.password %}
+    </div>
+
+    <div class="flex-between mt-12">
+      <span class="text-xs text-muted">Need help? Contact the library desk.</span>
+      <a class="text-xs" href="{% url 'password_reset' %}">Forgot password?</a>
+    </div>
+
+    <button type="submit" class="btn btn--primary btn--lg btn--block mt-20">Sign in as student</button>
+  </form>
+
+  <div class="auth__footer">
+    <span>New student? <a href="{% url 'register' %}">Create an account</a></span>
+    <a href="{% url 'admin_login' %}">Staff sign in →</a>
+  </div>
+{% endblock %}

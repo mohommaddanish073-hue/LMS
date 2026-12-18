@@ -1,0 +1,54 @@
+{% extends "layouts/panel.html" %}
+
+{% block title %}Activity log · {{ library.library_name }}{% endblock %}
+{% block crumb %}Activity log{% endblock %}
+{% block heading %}Activity log{% endblock %}
+{% block subheading %}An audit trail of every administrative and circulation action.{% endblock %}
+
+{% block page_content %}
+  <form class="toolbar" method="get" action="{% url 'admin_activity' %}">
+    <div class="toolbar__field toolbar__field--grow">
+      <label class="toolbar__label" for="q">Search the log</label>
+      <div class="search-field">
+        <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+        <input class="input" type="search" id="q" name="q" value="{{ query }}" placeholder="Action, description or staff username">
+      </div>
+    </div>
+    <div class="toolbar__actions">
+      <button type="submit" class="btn btn--primary btn--sm">Search</button>
+      <a class="btn btn--ghost btn--sm" href="{% url 'admin_activity' %}">Reset</a>
+    </div>
+  </form>
+
+  <div class="table-wrap">
+    {% if page_obj.object_list %}
+      <div class="table-scroll">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>When</th>
+              <th>Action</th>
+              <th>Description</th>
+              <th>Target</th>
+              <th>Performed by</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for entry in page_obj %}
+              <tr>
+                <td class="table__num">{{ entry.created_at|date:"d M Y" }}<div class="table__sub">{{ entry.created_at|date:"H:i" }}</div></td>
+                <td><span class="badge badge--primary">{{ entry.action }}</span></td>
+                <td>{{ entry.description }}</td>
+                <td class="text-muted text-sm">{{ entry.target|default:"—" }}</td>
+                <td>{{ entry.actor_name }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include "partials/_pagination.html" %}
+    {% else %}
+      {% include "partials/_empty.html" with title="No log entries" text="Actions such as issuing books or approving requests will be recorded here." icon="history" %}
+    {% endif %}
+  </div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% if page_obj.paginator.num_pages > 1 %}
+  <nav class="pagination" aria-label="Pagination">
+    <span class="pagination__info">
+      Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }}
+    </span>
+    <span class="pagination__links">
+      {% if page_obj.has_previous %}
+        <a class="page-btn" href="{% querystring page=page_obj.previous_page_number %}" aria-label="Previous page">
+          <svg class="icon" aria-hidden="true"><use href="#i-chevron-left"></use></svg>
+        </a>
+      {% else %}
+        <span class="page-btn is-disabled" aria-hidden="true">
+          <svg class="icon"><use href="#i-chevron-left"></use></svg>
+        </span>
+      {% endif %}
+
+      {% for num in page_obj.paginator.page_range %}
+        {% if num == page_obj.number %}
+          <span class="page-btn is-active" aria-current="page">{{ num }}</span>
+        {% elif num >= page_obj.number|add:"-2" and num <= page_obj.number|add:"2" %}
+          <a class="page-btn" href="{% querystring page=num %}">{{ num }}</a>
+        {% endif %}
+      {% endfor %}
+
+      {% if page_obj.has_next %}
+        <a class="page-btn" href="{% querystring page=page_obj.next_page_number %}" aria-label="Next page">
+          <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </a>
+      {% else %}
+        <span class="page-btn is-disabled" aria-hidden="true">
+          <svg class="icon"><use href="#i-chevron-right"></use></svg>
+        </span>
+      {% endif %}
+    </span>
+  </nav>
+{% endif %}

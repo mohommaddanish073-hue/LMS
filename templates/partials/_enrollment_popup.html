@@ -1,0 +1,17 @@
+{% if enrollment_popup %}
+  {# CSS-only dialog: the checked checkbox opens it on arrival, the labels close it. #}
+  <input type="checkbox" id="enrollment-popup-toggle" class="modal-toggle" checked>
+  <div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="enrollment-popup-title">
+    <label class="modal-overlay__backdrop" for="enrollment-popup-toggle" aria-label="Close"></label>
+    <div class="modal">
+      <span class="modal__icon">
+        <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
+      </span>
+      <h2 class="modal__title" id="enrollment-popup-title">Welcome, {{ request.user.full_name }}</h2>
+      <p class="modal__text">Your enrollment number was assigned automatically when your account was created. Use it at the library desk and in every request.</p>
+      <div class="modal__code">{{ enrollment_popup.enrollment_number }}</div>
+      <p class="modal__meta">Student ID · {{ enrollment_popup.student_id }}</p>
+      <label class="btn btn--primary btn--block" for="enrollment-popup-toggle">Got it</label>
+    </div>
+  </div>
+{% endif %}

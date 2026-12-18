@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}Something went wrong · 500{% endblock %}
+
+{% block body %}
+  <div class="error-page">
+    <div class="error-card">
+      <p class="error-code">Error 500</p>
+      <h1 class="error-title">Something went wrong on our side</h1>
+      <p class="error-text">The request could not be completed. Please try again, and let the library desk know if it keeps happening.</p>
+      <div class="error-actions">
+        <a class="btn btn--primary" href="{% url 'home' %}">Go to my dashboard</a>
+        <a class="btn btn--secondary" href="{% url 'login' %}">Sign in</a>
+      </div>
+    </div>
+  </div>
+{% endblock %}

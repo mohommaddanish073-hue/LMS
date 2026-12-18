@@ -1,0 +1,234 @@
+{% extends "layouts/panel.html" %}
+
+{% block title %}Reports · {{ library.library_name }}{% endblock %}
+{% block crumb %}Reports{% endblock %}
+{% block heading %}Reports &amp; analytics{% endblock %}
+{% block subheading %}Circulation trends, popular titles, overdue exposure and fine collection.{% endblock %}
+
+{% block page_actions %}
+  <a class="btn btn--secondary" href="{% url 'admin_activity' %}">Activity log</a>
+  <a class="btn btn--primary" href="{% url 'admin_fines' %}">Fine desk</a>
+{% endblock %}
+
+{% block page_content %}
+  <div class="summary-strip">
+    <div class="summary-cell">
+      <div class="summary-cell__label">Titles</div>
+      <div class="summary-cell__value">{{ totals.books }}</div>
+      <div class="summary-cell__hint">{{ totals.copies }} copies</div>
+    </div>
+    <div class="summary-cell">
+      <div class="summary-cell__label">Students</div>
+      <div class="summary-cell__value">{{ totals.students }}</div>
+      <div class="summary-cell__hint">Registered accounts</div>
+    </div>
+    <div class="summary-cell">
+      <div class="summary-cell__label">Total loans</div>
+      <div class="summary-cell__value">{{ totals.loans }}</div>
+      <div class="summary-cell__hint">{{ totals.active_loans }} active</div>
+    </div>
+    <div class="summary-cell">
+      <div class="summary-cell__label">Overdue</div>
+      <div class="summary-cell__value{% if totals.overdue %} summary-cell__value--danger{% endif %}">{{ totals.overdue }}</div>
+      <div class="summary-cell__hint">Past due now</div>
+    </div>
+    <div class="summary-cell">
+      <div class="summary-cell__label">Fines collected</div>
+      <div class="summary-cell__value summary-cell__value--success">{{ currency }}{{ totals.fines_paid|floatformat:2 }}</div>
+    </div>
+    <div class="summary-cell">
+      <div class="summary-cell__label">Fines outstanding</div>
+      <div class="summary-cell__value{% if totals.fines_unpaid %} summary-cell__value--danger{% endif %}">{{ currency }}{{ totals.fines_unpaid|floatformat:2 }}</div>
+    </div>
+  </div>
+
+  <div class="grid-2 mt-20">
+    <div class="card">
+      <div class="card__head card__head--bordered">
+        <div>
+          <h2 class="card__title">Most borrowed books</h2>
+          <p class="card__subtitle">All-time issue count</p>
+        </div>
+      </div>
+      <div class="card__body">
+        {% if most_borrowed %}
+          <div class="bar-chart">
+            {% for book in most_borrowed %}
+              <div class="bar-chart__row">
+                <div class="bar-chart__label">{{ book.title }}<span>{{ book.author }}</span></div>
+                <div class="bar-chart__track"><span class="bar-chart__fill" style="width: {{ book.percent }}%"></span></div>
+                <div class="bar-chart__value">{{ book.times }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          {% include "partials/_empty.html" with title="No loans recorded" text="Issue a book to start building circulation data." icon="chart" %}
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card__head card__head--bordered">
+        <div>
+          <h2 class="card__title">Most active students</h2>
+          <p class="card__subtitle">Total books borrowed</p>
+        </div>
+      </div>
+      <div class="card__body">
+        {% if active_students %}
+          <div class="bar-chart">
+            {% for profile in active_students %}
+              <div class="bar-chart__row">
+                <div class="bar-chart__label">
+                  {{ profile.user.full_name }}<span>{{ profile.student_id }} · {{ profile.department }}</span>
+                </div>
+                <div class="bar-chart__track"><span class="bar-chart__fill bar-chart__fill--success" style="width: {{ profile.percent }}%"></span></div>
+                <div class="bar-chart__value">{{ profile.times }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          {% include "partials/_empty.html" with title="No student activity" text="Borrowing totals appear once students start taking books." icon="users" %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="card mt-20">
+    <div class="card__head card__head--bordered">
+      <div>
+        <h2 class="card__title">Monthly circulation</h2>
+        <p class="card__subtitle">Issues and returns over the last six months</p>
+      </div>
+      <div class="legend hide-sm">
+        <span class="legend__item"><span class="legend__swatch"></span> Issued</span>
+        <span class="legend__item"><span class="legend__swatch legend__swatch--success"></span> Returned</span>
+      </div>
+    </div>
+    <div class="card__body">
+      <div class="bar-chart">
+        {% for row in monthly %}
+          <div class="bar-chart__row">
+            <div class="bar-chart__label">{{ row.label }}</div>
+            <div class="bar-chart__stack">
+              <div class="bar-chart__track"><span class="bar-chart__fill" style="width: {{ row.issue_pct }}%"></span></div>
+              <div class="bar-chart__track"><span class="bar-chart__fill bar-chart__fill--success" style="width: {{ row.return_pct }}%"></span></div>
+            </div>
+            <div class="bar-chart__value">{{ row.issues }} / {{ row.returns }}</div>
+          </div>
+        {% endfor %}
+      </div>
+      <div class="legend mt-16 hide-md">
+        <span class="legend__item"><span class="legend__swatch"></span> Issued</span>
+        <span class="legend__item"><span class="legend__swatch legend__swatch--success"></span> Returned</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2 mt-20">
+    <div class="card panel">
+      <div class="card__head card__head--bordered">
+        <div>
+          <h2 class="card__title">Overdue report</h2>
+          <p class="card__subtitle">Oldest due dates first</p>
+        </div>
+      </div>
+      {% if overdue_loans %}
+        <div class="table-scroll">
+          <table class="table table--compact">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Book</th>
+                <th>Due</th>
+                <th class="align-right">Late</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for issue in overdue_loans %}
+                <tr>
+                  <td class="table__title">{{ issue.student.full_name }}</td>
+                  <td class="truncate">{{ issue.book.title }}</td>
+                  <td class="table__num">{{ issue.due_date|date:"d M Y" }}</td>
+                  <td class="align-right"><span class="badge badge--danger">{{ issue.days_overdue }} d</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        {% include "partials/_empty.html" with title="No overdue books" text="Every loan is currently within its due date." icon="check-circle" %}
+      {% endif %}
+    </div>
+
+    <div class="card panel">
+      <div class="card__head card__head--bordered">
+        <div>
+          <h2 class="card__title">Outstanding fines by student</h2>
+          <p class="card__subtitle">Amounts waiting to be collected</p>
+        </div>
+      </div>
+      {% if fine_students %}
+        <div class="row-list">
+          {% for row in fine_students %}
+            <div class="row-list__item">
+              <div class="row-list__main">
+                <div>
+                  <div class="row-list__title">{{ row.student__first_name }} {{ row.student__last_name }}</div>
+                  <div class="row-list__meta">{{ row.student__username }} · {{ row.count }} fine{{ row.count|pluralize }}</div>
+                </div>
+              </div>
+              <div class="row-list__side text-strong">{{ currency }}{{ row.total|floatformat:2 }}</div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        {% include "partials/_empty.html" with title="No outstanding fines" text="Every recorded fine has been settled." icon="cash" %}
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card panel mt-20">
+    <div class="card__head card__head--bordered">
+      <div>
+        <h2 class="card__title">Student borrowing report</h2>
+        <p class="card__subtitle">Top borrowers and their active loans</p>
+      </div>
+    </div>
+    {% if borrowing_report %}
+      <div class="table-scroll">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Department</th>
+              <th>Year</th>
+              <th class="align-center">Total loans</th>
+              <th class="align-center">Active</th>
+              <th class="align-right">Profile</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for profile in borrowing_report %}
+              <tr>
+                <td>
+                  <div class="table__title">{{ profile.user.full_name }}</div>
+                  <div class="table__sub mono">{{ profile.student_id }}</div>
+                </td>
+                <td>{{ profile.department }}</td>
+                <td>{{ profile.year_label }}</td>
+                <td class="align-center table__num">{{ profile.total_loans }}</td>
+                <td class="align-center table__num">{{ profile.active_total }}</td>
+                <td class="align-right">
+                  <a class="btn btn--secondary btn--sm" href="{% url 'admin_student_detail' profile.user.pk %}">View</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      {% include "partials/_empty.html" with title="No borrowing data" text="Student borrowing statistics appear after the first issue." icon="chart" %}
+    {% endif %}
+  </div>
+{% endblock %}
