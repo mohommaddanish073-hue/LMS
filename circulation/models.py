@@ -1,11 +1,9 @@
 """Circulation models: requests, issues, fines and reservations."""
-
 from datetime import timedelta
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.urls import reverse
 from django.utils import timezone
 
 from books.models import Book
@@ -18,25 +16,14 @@ class BookRequest(models.Model):
         REJECTED = "rejected", "Rejected"
         CANCELLED = "cancelled", "Cancelled"
 
-    student = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.PROTECT,
-        related_name="book_requests",
-    )
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="book_requests")
     book = models.ForeignKey(Book, on_delete=models.PROTECT, related_name="requests")
-    status = models.CharField(
-        max_length=12, choices=Status.choices, default=Status.PENDING, db_index=True
-    )
-    note = models.CharField(
-        max_length=300, blank=True, help_text="Optional message from the student."
-    )
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING, db_index=True)
+    note = models.CharField(max_length=300, blank=True, help_text="Optional message from the student.")
     admin_note = models.TextField(blank=True)
     decided_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="decided_requests",
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name="decided_requests",
     )
     decided_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -44,13 +31,10 @@ class BookRequest(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["student", "book"],
-                condition=models.Q(status="pending"),
-                name="unique_pending_request_per_student_book",
-            )
-        ]
+        constraints = [models.UniqueConstraint(
+            fields=["student", "book"], condition=models.Q(status="pending"),
+            name="unique_pending_request_per_student_book",
+        )]
 
     def __str__(self):
         return f"{self.student.full_name} → {self.book.title} ({self.get_status_display()})"
@@ -61,12 +45,7 @@ class BookRequest(models.Model):
 
     @property
     def status_tone(self):
-        return {
-            "pending": "warning",
-            "approved": "success",
-            "rejected": "danger",
-            "cancelled": "neutral",
-        }.get(self.status, "neutral")
+        return {"pending": "warning", "approved": "success", "rejected": "danger"}.get(self.status, "neutral")
 
     @property
     def is_issued(self):
@@ -79,37 +58,21 @@ class BookIssue(models.Model):
         RETURNED = "returned", "Returned"
 
     book = models.ForeignKey(Book, on_delete=models.PROTECT, related_name="issues")
-    student = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.PROTECT,
-        related_name="issues",
-    )
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="issues")
     request = models.OneToOneField(
-        BookRequest,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="issue",
+        BookRequest, on_delete=models.SET_NULL, null=True, blank=True, related_name="issue"
     )
     issue_date = models.DateField(default=timezone.localdate)
     due_date = models.DateField()
     return_date = models.DateField(null=True, blank=True)
-    status = models.CharField(
-        max_length=10, choices=Status.choices, default=Status.ISSUED, db_index=True
-    )
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.ISSUED, db_index=True)
     issued_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="issued_books",
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name="issued_books",
     )
     returned_to = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="received_returns",
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name="received_returns",
     )
     due_reminder_sent = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -117,13 +80,10 @@ class BookIssue(models.Model):
 
     class Meta:
         ordering = ["-issue_date", "-id"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["student", "book"],
-                condition=models.Q(status="issued"),
-                name="unique_active_issue_per_student_book",
-            )
-        ]
+        constraints = [models.UniqueConstraint(
+            fields=["student", "book"], condition=models.Q(status="issued"),
+            name="unique_active_issue_per_student_book",
+        )]
         indexes = [models.Index(fields=["status", "due_date"])]
 
     def __str__(self):
@@ -133,7 +93,6 @@ class BookIssue(models.Model):
         if self.due_date and self.issue_date and self.due_date < self.issue_date:
             raise ValidationError({"due_date": "Due date cannot be before the issue date."})
 
-    # --- derived state ---------------------------------------------------
     @property
     def is_active(self):
         return self.status == self.Status.ISSUED
@@ -154,9 +113,7 @@ class BookIssue(models.Model):
 
     @property
     def days_remaining(self):
-        if not self.is_active:
-            return 0
-        return (self.due_date - timezone.localdate()).days
+        return (self.due_date - timezone.localdate()).days if self.is_active else 0
 
     @property
     def is_due_soon(self):
@@ -176,11 +133,7 @@ class BookIssue(models.Model):
     def state_tone(self):
         if not self.is_active:
             return "danger" if self.is_overdue else "neutral"
-        if self.is_overdue:
-            return "danger"
-        if self.is_due_soon:
-            return "warning"
-        return "success"
+        return "danger" if self.is_overdue else "warning" if self.is_due_soon else "success"
 
     @property
     def fine_amount(self):
@@ -194,7 +147,6 @@ class BookIssue(models.Model):
 
     @property
     def estimated_fine(self):
-        """Fine for an active loan if it were returned today."""
         if not self.is_active or not self.is_overdue:
             return 0
         from dashboard.models import LibrarySettings
@@ -203,35 +155,20 @@ class BookIssue(models.Model):
 
 
 class Fine(models.Model):
-    """A charge on a student account.
-
-    A fine with no loan is a manual charge added by the library staff, for
-    example for a damaged or lost book.
-    """
+    """A charge on a student account; no loan means a manual staff charge."""
 
     issue = models.OneToOneField(
-        BookIssue,
-        on_delete=models.CASCADE,
-        related_name="fine",
-        null=True,
-        blank=True,
+        BookIssue, on_delete=models.CASCADE, null=True, blank=True, related_name="fine"
     )
-    student = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="fines"
-    )
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="fines")
     amount = models.DecimalField(max_digits=8, decimal_places=2, default=0)
     days_overdue = models.PositiveIntegerField(default=0)
-    reason = models.CharField(
-        max_length=200, blank=True, help_text="Why a manual fine was added."
-    )
+    reason = models.CharField(max_length=200, blank=True, help_text="Why a manual fine was added.")
     is_paid = models.BooleanField(default=False, db_index=True)
     paid_at = models.DateTimeField(null=True, blank=True)
     recorded_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="recorded_fines",
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name="recorded_fines",
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -248,14 +185,12 @@ class Fine(models.Model):
 
     @property
     def title(self):
-        """Book title for a late return, or the reason for a manual charge."""
         if self.issue_id:
             return self.issue.book.title
         return self.reason or "Manual charge"
 
     @property
     def payment_reference(self):
-        """A demo payment reference, made from the paid date and the fine id."""
         if not self.is_paid or not self.paid_at:
             return ""
         return f"DEMO-{self.paid_at:%y%m%d}-{self.pk:04d}"
@@ -278,27 +213,18 @@ class Reservation(models.Model):
         FULFILLED = "fulfilled", "Fulfilled"
         CANCELLED = "cancelled", "Cancelled"
 
-    book = models.ForeignKey(
-        Book, on_delete=models.CASCADE, related_name="reservations"
-    )
-    student = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reservations"
-    )
-    status = models.CharField(
-        max_length=10, choices=Status.choices, default=Status.WAITING, db_index=True
-    )
+    book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name="reservations")
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reservations")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.WAITING, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["created_at"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["book", "student"],
-                condition=models.Q(status__in=["waiting", "ready"]),
-                name="unique_open_reservation_per_student_book",
-            )
-        ]
+        constraints = [models.UniqueConstraint(
+            fields=["book", "student"], condition=models.Q(status__in=["waiting", "ready"]),
+            name="unique_open_reservation_per_student_book",
+        )]
 
     def __str__(self):
         return f"{self.student.full_name} waiting for {self.book.title}"
@@ -307,37 +233,10 @@ class Reservation(models.Model):
     def position(self):
         if self.status != self.Status.WAITING:
             return None
-        return (
-            Reservation.objects.filter(
-                book=self.book,
-                status=self.Status.WAITING,
-                created_at__lt=self.created_at,
-            ).count()
-            + 1
-        )
+        return Reservation.objects.filter(
+            book=self.book, status=self.Status.WAITING, created_at__lt=self.created_at
+        ).count() + 1
 
     @property
     def status_tone(self):
-        return {
-            "waiting": "warning",
-            "ready": "success",
-            "fulfilled": "neutral",
-            "cancelled": "neutral",
-        }.get(self.status, "neutral")
-
-
-def default_due_date():
-    """Fallback due date used by forms before settings are consulted."""
-    return timezone.localdate() + timedelta(days=14)
-
-
-def default_due_date_from_settings():
-    from dashboard.models import LibrarySettings
-
-    return timezone.localdate() + timedelta(
-        days=LibrarySettings.load().loan_duration_days
-    )
-
-
-def notification_url_for_student():
-    return reverse("student_my_books")
+        return {"waiting": "warning", "ready": "success"}.get(self.status, "neutral")

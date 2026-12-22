@@ -1,5 +1,4 @@
 """Library-wide configuration that administrators can edit."""
-
 from decimal import Decimal
 
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -27,9 +26,7 @@ class LibrarySettings(models.Model):
     """Singleton row (pk=1) holding institution-level preferences."""
 
     library_name = models.CharField(max_length=120, default="VIT(Pune) Library")
-    address = models.TextField(
-        default="Knowledge Campus, Block B, University Road"
-    )
+    address = models.TextField(default="Knowledge Campus, Block B, University Road")
     contact_email = models.EmailField(default="library@vitpune.ac.in")
     contact_phone = models.CharField(max_length=30, default="+91 98765 43210")
     max_books_per_student = models.PositiveIntegerField(
@@ -39,15 +36,11 @@ class LibrarySettings(models.Model):
         default=14, validators=[MinValueValidator(1), MaxValueValidator(90)]
     )
     fine_per_day = models.DecimalField(
-        max_digits=6,
-        decimal_places=2,
-        default=Decimal("5.00"),
+        max_digits=6, decimal_places=2, default=Decimal("5.00"),
         validators=[MinValueValidator(Decimal("0"))],
     )
     rules = models.TextField(default=DEFAULT_RULES)
-    borrowing_policy = models.TextField(
-        default=DEFAULT_POLICY.format(max_books=3, days=14, fine="5.00")
-    )
+    borrowing_policy = models.TextField(default=DEFAULT_POLICY.format(max_books=3, days=14, fine="5.00"))
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -63,8 +56,7 @@ class LibrarySettings(models.Model):
 
     @classmethod
     def load(cls):
-        obj, _ = cls.objects.get_or_create(pk=1)
-        return obj
+        return cls.objects.get_or_create(pk=1)[0]
 
     @property
     def fine_display(self):

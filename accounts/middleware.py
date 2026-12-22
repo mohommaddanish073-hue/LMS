@@ -1,13 +1,10 @@
 """Force students to add a profile picture before using the portal."""
-
 from django.conf import settings
 from django.shortcuts import redirect
 from django.urls import reverse
 
 
 class RequireProfilePictureMiddleware:
-    """Send students without a profile picture to the setup page."""
-
     def __init__(self, get_response):
         self.get_response = get_response
 

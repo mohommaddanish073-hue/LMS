@@ -1,9 +1,9 @@
 """Administrator settings form."""
+from decimal import Decimal
 
 from django import forms
 
 from accounts.forms import StyledFormMixin
-from decimal import Decimal
 
 from .models import LibrarySettings
 
@@ -12,15 +12,9 @@ class LibrarySettingsForm(StyledFormMixin, forms.ModelForm):
     class Meta:
         model = LibrarySettings
         fields = [
-            "library_name",
-            "address",
-            "contact_email",
-            "contact_phone",
-            "max_books_per_student",
-            "loan_duration_days",
-            "fine_per_day",
-            "rules",
-            "borrowing_policy",
+            "library_name", "address", "contact_email", "contact_phone",
+            "max_books_per_student", "loan_duration_days", "fine_per_day",
+            "rules", "borrowing_policy",
         ]
         widgets = {
             "address": forms.Textarea(attrs={"rows": 2}),

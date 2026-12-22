@@ -12,15 +12,7 @@ class CategoryAdmin(admin.ModelAdmin):
 
 @admin.register(Book)
 class BookAdmin(admin.ModelAdmin):
-    list_display = (
-        "title",
-        "author",
-        "isbn",
-        "category",
-        "available_quantity",
-        "total_quantity",
-        "is_active",
-    )
+    list_display = ("title", "author", "isbn", "category", "available_quantity", "total_quantity", "is_active")
     list_filter = ("category", "is_active")
     search_fields = ("title", "author", "isbn", "shelf_number")
     raw_id_fields = ("added_by",)

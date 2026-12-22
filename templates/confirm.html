@@ -1,0 +1,26 @@
+{% extends "panel.html" %}
+
+{% block title %}{{ title }} · {{ library.library_name }}{% endblock %}
+{% block crumb %}{{ title }}{% endblock %}
+
+{% block page %}
+  <div class="confirm-card">
+    <span class="confirm-card__icon{% if danger %} confirm-card__icon--danger{% endif %}">
+      <svg class="icon icon--lg" aria-hidden="true"><use href="#i-alert"></use></svg>
+    </span>
+    <h1 class="confirm-card__title">{{ title }}</h1>
+    <p class="confirm-card__text">{{ message }}</p>
+
+    <form method="post">
+      {% csrf_token %}
+      <div class="confirm-card__actions">
+        {% if cancel_pk %}
+          <a class="btn btn--secondary" href="{% url cancel_url cancel_pk %}">Cancel</a>
+        {% else %}
+          <a class="btn btn--secondary" href="{% url cancel_url %}">Cancel</a>
+        {% endif %}
+        <button type="submit" class="btn {% if danger %}btn--danger{% else %}btn--primary{% endif %}">{{ confirm_label }}</button>
+      </div>
+    </form>
+  </div>
+{% endblock %}

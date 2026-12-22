@@ -4,14 +4,6 @@ from . import views
 
 urlpatterns = [
     path("notifications/", views.notification_list, name="notifications"),
-    path(
-        "notifications/<int:pk>/read/",
-        views.mark_read,
-        name="notification_read",
-    ),
-    path(
-        "notifications/read-all/",
-        views.mark_all_read,
-        name="notifications_read_all",
-    ),
+    path("notifications/<int:pk>/read/", views.mark_read, name="notification_read"),
+    path("notifications/read-all/", views.mark_all_read, name="notifications_read_all"),
 ]

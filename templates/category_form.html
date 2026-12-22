@@ -1,0 +1,36 @@
+{% extends "panel.html" %}
+
+{% block title %}{{ heading }} · {{ library.library_name }}{% endblock %}
+{% block crumb %}Categories{% endblock %}
+{% block heading %}{{ heading }}{% endblock %}
+{% block subheading %}Categories group books by subject and drive the catalogue filters.{% endblock %}
+
+{% block page_actions %}
+  <a class="btn btn--secondary" href="{% url 'admin_categories' %}">
+    <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg> Back to categories
+  </a>
+{% endblock %}
+
+{% block page_content %}
+  <div class="card form-card form-card--narrow">
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="form-section">
+          <div class="form-error-block">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+        </div>
+      {% endif %}
+
+      <div class="form-section">
+        <div class="form-grid">
+          {% include "partials/_field.html" with field=form.name full=True %}
+          {% include "partials/_field.html" with field=form.description full=True %}
+        </div>
+        <div class="form-actions">
+          <a class="btn btn--secondary" href="{% url 'admin_categories' %}">Cancel</a>
+          <button type="submit" class="btn btn--primary">{{ submit_label }}</button>
+        </div>
+      </div>
+    </form>
+  </div>
+{% endblock %}

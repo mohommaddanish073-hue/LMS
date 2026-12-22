@@ -1,13 +1,7 @@
-"""Server-side role checks.
-
-Hiding a navigation link is never enough: every restricted view is guarded by
-one of the helpers below.
-"""
-
+"""Server-side role checks used by every protected view."""
 from functools import wraps
 
 from django.conf import settings
-from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
 
@@ -18,20 +12,6 @@ def is_admin(user):
 
 def is_student(user):
     return bool(getattr(user, "is_authenticated", False) and user.is_student_user)
-
-
-class AdminRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
-    """Allow only authenticated, active staff accounts."""
-
-    def test_func(self):
-        return is_admin(self.request.user)
-
-
-class StudentRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
-    """Allow only authenticated, active student accounts."""
-
-    def test_func(self):
-        return is_student(self.request.user)
 
 
 def _guard(check, view_func):

@@ -16,8 +16,7 @@ from django.db.models import F, Q
 from django.utils import timezone
 
 from accounts.models import StudentProfile, create_student
-from books.covers import save_generated_cover
-from books.models import Book, Category
+from books.models import Book, Category, save_generated_cover
 from circulation.models import BookIssue, BookRequest, Fine, Reservation
 from circulation.services import refresh_overdues
 from dashboard.models import LibrarySettings

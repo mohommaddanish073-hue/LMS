@@ -1,5 +1,4 @@
 """Notification centre for signed-in users."""
-
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -14,28 +13,18 @@ def notification_list(request):
     filter_by = request.GET.get("filter", "all")
     if filter_by not in ("all", "unread", "read"):
         filter_by = "all"
-
     notifications = Notification.objects.filter(user=request.user)
     if filter_by == "unread":
         notifications = notifications.filter(is_read=False)
     elif filter_by == "read":
         notifications = notifications.filter(is_read=True)
-
-    page_obj = Paginator(notifications, 15).get_page(request.GET.get("page"))
-    unread_count = Notification.objects.filter(
-        user=request.user, is_read=False
-    ).count()
-
-    return render(
-        request,
-        "notifications/list.html",
-        {
-            "page_obj": page_obj,
-            "filter_by": filter_by,
-            "unread_count": unread_count,
-            "total_count": Notification.objects.filter(user=request.user).count(),
-        },
-    )
+    mine = Notification.objects.filter(user=request.user)
+    return render(request, "list.html", {
+        "page_obj": Paginator(notifications, 15).get_page(request.GET.get("page")),
+        "filter_by": filter_by,
+        "unread_count": mine.filter(is_read=False).count(),
+        "total_count": mine.count(),
+    })
 
 
 @login_required
@@ -54,9 +43,7 @@ def mark_read(request, pk):
 @login_required
 @require_POST
 def mark_all_read(request):
-    updated = Notification.objects.filter(user=request.user, is_read=False).update(
-        is_read=True
-    )
+    updated = Notification.objects.filter(user=request.user, is_read=False).update(is_read=True)
     if updated:
         messages.success(request, f"Marked {updated} notification(s) as read.")
     else:

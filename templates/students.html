@@ -1,0 +1,148 @@
+{% extends "panel.html" %}
+
+{% block title %}Students · {{ library.library_name }}{% endblock %}
+{% block crumb %}Student management{% endblock %}
+{% block heading %}Student management{% endblock %}
+{% block subheading %}{{ total_students }} registered student{{ total_students|pluralize }}. Search by name, username, email, enrollment number, roll number or PRN.{% endblock %}
+
+{% block page_actions %}
+  <a class="btn btn--secondary" href="{% url 'admin_issue_create' %}">
+    <svg class="icon" aria-hidden="true"><use href="#i-loan"></use></svg> Issue a book
+  </a>
+  <a class="btn btn--primary" href="{% url 'admin_reports' %}">
+    <svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg> Borrowing reports
+  </a>
+{% endblock %}
+
+{% block page_content %}
+  <form class="toolbar" method="get" action="{% url 'admin_students' %}">
+    <div class="toolbar__field toolbar__field--grow">
+      <label class="toolbar__label" for="q">Search students</label>
+      <div class="search-field">
+        <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+        <input class="input" type="search" id="q" name="q" value="{{ query }}" placeholder="Name, username, email, enrollment, roll no, PRN">
+      </div>
+    </div>
+
+    <div class="toolbar__field">
+      <label class="toolbar__label" for="department">Department</label>
+      <select class="select-input" id="department" name="department">
+        <option value="">All departments</option>
+        {% for value, label in departments %}
+          <option value="{{ value }}"{% if department == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="toolbar__field">
+      <label class="toolbar__label" for="year">Year</label>
+      <select class="select-input" id="year" name="year">
+        <option value="">All years</option>
+        {% for value, label in years %}
+          <option value="{{ value }}"{% if year == value|stringformat:"s" %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="toolbar__field">
+      <label class="toolbar__label" for="status">Account</label>
+      <select class="select-input" id="status" name="status">
+        <option value="">Any status</option>
+        <option value="active"{% if status == 'active' %} selected{% endif %}>Active</option>
+        <option value="inactive"{% if status == 'inactive' %} selected{% endif %}>Deactivated</option>
+      </select>
+    </div>
+
+    <div class="toolbar__field">
+      <label class="toolbar__label" for="sort">Sort</label>
+      <select class="select-input" id="sort" name="sort">
+        <option value="newest"{% if sort == 'newest' %} selected{% endif %}>Newest first</option>
+        <option value="oldest"{% if sort == 'oldest' %} selected{% endif %}>Oldest first</option>
+        <option value="name"{% if sort == 'name' %} selected{% endif %}>Name</option>
+        <option value="loans"{% if sort == 'loans' %} selected{% endif %}>Most loans</option>
+        <option value="fines"{% if sort == 'fines' %} selected{% endif %}>Highest fines</option>
+      </select>
+    </div>
+
+    <div class="toolbar__actions">
+      <button type="submit" class="btn btn--primary btn--sm">Apply</button>
+      <a class="btn btn--ghost btn--sm" href="{% url 'admin_students' %}">Reset</a>
+    </div>
+  </form>
+
+  <div class="table-wrap">
+    {% if page_obj.object_list %}
+      <div class="table-scroll">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Username</th>
+              <th>Student ID / Enrollment</th>
+              <th>Roll no / PRN</th>
+              <th>Department &amp; year</th>
+              <th>Registered</th>
+              <th>Status</th>
+              <th class="align-center">Loans</th>
+              <th class="align-right">Fines</th>
+              <th class="align-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for profile in page_obj %}
+              <tr>
+                <td>
+                  <div class="person">
+                    {% include "partials/_avatar.html" with user=profile.user size="avatar--sm" %}
+                    <div>
+                      <a class="person__name" href="{% url 'admin_student_detail' profile.user.pk %}">{{ profile.user.full_name }}</a>
+                      <div class="person__meta">{{ profile.user.email|default:"No email" }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td><span class="mono">{{ profile.user.username }}</span></td>
+                <td>
+                  <div class="table__title mono">{{ profile.student_id }}</div>
+                  <div class="table__sub mono">{{ profile.enrollment_number }}</div>
+                </td>
+                <td>
+                  <div class="table__title mono">{{ profile.roll_number|default:"Not set" }}</div>
+                  <div class="table__sub mono">{{ profile.prn|default:"Not set" }}</div>
+                </td>
+                <td>
+                  <div class="table__title">{{ profile.department }}</div>
+                  <div class="table__sub">{{ profile.year_label }}</div>
+                </td>
+                <td class="table__num">{{ profile.created_at|date:"d M Y" }}</td>
+                <td>
+                  <span class="badge badge--{{ profile.account_status_tone }} badge--dot">{{ profile.account_status }}</span>
+                </td>
+                <td class="align-center table__num">{{ profile.loan_count }}</td>
+                <td class="align-right table__num">
+                  {% if profile.fine_total %}
+                    <span class="text-strong">{{ currency }}{{ profile.fine_total|floatformat:2 }}</span>
+                  {% else %}
+                    <span class="text-faint">—</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <div class="table__actions">
+                    <a class="btn btn--icon" href="{% url 'admin_student_detail' profile.user.pk %}" title="View profile" aria-label="View {{ profile.user.full_name }}">
+                      <svg class="icon icon--sm" aria-hidden="true"><use href="#i-eye"></use></svg>
+                    </a>
+                    <a class="btn btn--icon" href="{% url 'admin_student_edit' profile.user.pk %}" title="Edit student" aria-label="Edit {{ profile.user.full_name }}">
+                      <svg class="icon icon--sm" aria-hidden="true"><use href="#i-edit"></use></svg>
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include "partials/_pagination.html" %}
+    {% else %}
+      {% include "partials/_empty.html" with title="No students found" text="Adjust the search or filters. New registrations will appear here automatically." icon="users" %}
+    {% endif %}
+  </div>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends "panel.html" %}
+
+{% block title %}{{ book.title }} · {{ library.library_name }}{% endblock %}
+{% block crumb %}Book details{% endblock %}
+{% block heading %}{{ book.title }}{% endblock %}
+{% block subheading %}by {{ book.author }}{% endblock %}
+
+{% block page_actions %}
+  <a class="btn btn--secondary" href="{% url 'student_library' %}">
+    <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg> Back to catalogue
+  </a>
+{% endblock %}
+
+{% block page_content %}
+  <div class="book-detail">
+    <div class="book-cover-panel">
+      <div class="book-cover-large">
+        {% if book.cover %}
+          <img src="{{ book.cover.url }}" alt="Cover of {{ book.title }}">
+        {% else %}
+          <span class="book-cover-large__initial">{{ book.cover_initial }}</span>
+        {% endif %}
+      </div>
+
+      <div class="book-cover-actions">
+        {% if loan %}
+          <span class="badge badge--{{ loan.state_tone }}">{{ loan.state_label }}</span>
+          <a class="btn btn--secondary" href="{% url 'student_my_books' %}">View in my books</a>
+        {% elif pending_request %}
+          <span class="badge badge--warning">Request pending approval</span>
+          <a class="btn btn--secondary" href="{% url 'student_requests' %}">View my requests</a>
+        {% elif book.is_available %}
+          <form method="post" action="{% url 'student_request_book' book.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn--primary btn--block">
+              <svg class="icon" aria-hidden="true"><use href="#i-inbox"></use></svg> Request this book
+            </button>
+          </form>
+          <p class="hint text-center">The librarian approves requests in order of priority.</p>
+        {% elif reservation %}
+          <span class="badge badge--{{ reservation.status_tone }}">{{ reservation.get_status_display }}</span>
+          <form method="post" action="{% url 'student_cancel_reservation' reservation.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn--secondary btn--block">Leave waiting list</button>
+          </form>
+        {% else %}
+          <span class="badge badge--danger">All copies are issued</span>
+          <form method="post" action="{% url 'student_reserve_book' book.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn--primary btn--block">
+              <svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg> Join waiting list
+            </button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div>
+      <div class="flex-center flex-wrap gap-8">
+        <span class="badge badge--primary">{{ book.category.name }}</span>
+        <span class="badge badge--{{ book.availability_tone }} badge--dot">{{ book.availability_label }}</span>
+        {% if book.shelf_number %}
+          <span class="badge"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-shelf"></use></svg> Shelf {{ book.shelf_number }}</span>
+        {% endif %}
+      </div>
+
+      <div class="book-meta-grid">
+        <div class="book-meta">
+          <div class="book-meta__label">ISBN</div>
+          <div class="book-meta__value mono">{{ book.isbn }}</div>
+        </div>
+        <div class="book-meta">
+          <div class="book-meta__label">Publisher</div>
+          <div class="book-meta__value">{{ book.publisher|default:"Not listed" }}</div>
+        </div>
+        <div class="book-meta">
+          <div class="book-meta__label">Publication year</div>
+          <div class="book-meta__value">{{ book.publication_year|default:"—" }}</div>
+        </div>
+        <div class="book-meta">
+          <div class="book-meta__label">Copies</div>
+          <div class="book-meta__value">{{ book.available_quantity }} of {{ book.total_quantity }} available</div>
+        </div>
+      </div>
+
+      <div class="card mt-20">
+        <div class="card__body">
+          <h2 class="card__title mb-8">About this book</h2>
+          {% if book.description %}
+            <p class="book-description">{{ book.description }}</p>
+          {% else %}
+            <p class="text-muted text-sm">No description has been added for this title yet.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="availability-line">
+        <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
+        {% if book.is_available %}
+          <span>{{ book.available_quantity }} cop{{ book.available_quantity|pluralize:"y,ies" }} ready to borrow. Requests are usually reviewed the same day.</span>
+        {% else %}
+          <span>Every copy is on loan. {% if waiting_count %}{{ waiting_count }} student{{ waiting_count|pluralize }} already waiting.{% endif %}</span>
+        {% endif %}
+      </div>
+
+      {% if related %}
+        <div class="section-title mt-24">
+          <h2>More in {{ book.category.name }}</h2>
+        </div>
+        <div class="book-grid">
+          {% for item in related %}
+            {% include "partials/_book_card.html" with book=item %}
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

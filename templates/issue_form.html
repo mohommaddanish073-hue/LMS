@@ -1,0 +1,88 @@
+{% extends "panel.html" %}
+
+{% block title %}Issue a book · {{ library.library_name }}{% endblock %}
+{% block crumb %}Issue a book{% endblock %}
+{% block heading %}Issue a book{% endblock %}
+{% block subheading %}Stock, borrowing limits and duplicate loans are verified on the server before the copy leaves the desk.{% endblock %}
+
+{% block page_actions %}
+  <a class="btn btn--secondary" href="{% url 'admin_issues' %}">
+    <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg> Issued books
+  </a>
+{% endblock %}
+
+{% block page_content %}
+  <div class="detail-split">
+    <div class="card">
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-section">
+          <div class="form-section__head">
+            <h2 class="form-section__title">Loan details</h2>
+            <p class="form-section__text">Choose the student and the title being collected.</p>
+          </div>
+
+          {% if form.non_field_errors %}
+            <div class="form-error-block">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+          {% endif %}
+
+          <div class="form-grid">
+            {% include "partials/_field.html" with field=form.student full=True %}
+            {% include "partials/_field.html" with field=form.book full=True %}
+            {% include "partials/_field.html" with field=form.due_date %}
+          </div>
+
+          <div class="form-note mt-16">
+            <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
+            <span>The default due date is {{ library.loan_duration_days }} days from today, based on the current borrowing period.</span>
+          </div>
+
+          <div class="form-actions">
+            <a class="btn btn--secondary" href="{% url 'admin_issues' %}">Cancel</a>
+            <button type="submit" class="btn btn--primary">Issue book</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="stack">
+      <div class="card">
+        <div class="card__head card__head--bordered">
+          <div>
+            <h2 class="card__title">Borrowing rules</h2>
+            <p class="card__subtitle">Enforced automatically</p>
+          </div>
+        </div>
+        <div class="card__body">
+          <div class="meta-list">
+            <div class="meta-list__row">
+              <span class="meta-list__label">Maximum books per student</span>
+              <span class="meta-list__value">{{ library.max_books_per_student }}</span>
+            </div>
+            <div class="meta-list__row">
+              <span class="meta-list__label">Standard borrowing period</span>
+              <span class="meta-list__value">{{ library.loan_duration_days }} days</span>
+            </div>
+            <div class="meta-list__row">
+              <span class="meta-list__label">Fine per overdue day</span>
+              <span class="meta-list__value">{{ currency }}{{ library.fine_per_day|floatformat:2 }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card__head card__head--bordered">
+          <div>
+            <h2 class="card__title">Pending requests</h2>
+            <p class="card__subtitle">Approve before issuing</p>
+          </div>
+        </div>
+        <div class="card__body">
+          <p class="text-sm text-muted mb-12">If a student requested this title, approving the request first keeps the queue accurate.</p>
+          <a class="btn btn--secondary btn--block" href="{% url 'admin_requests' %}">Open request queue</a>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

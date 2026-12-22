@@ -3,8 +3,7 @@
 from django.core.management.base import BaseCommand
 from django.db.models import Q
 
-from books.covers import save_generated_cover
-from books.models import Book
+from books.models import Book, save_generated_cover
 from dashboard.models import LibrarySettings
 
 

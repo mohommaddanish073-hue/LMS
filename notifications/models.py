@@ -1,5 +1,4 @@
 """In-app notifications and administrative activity log."""
-
 from django.conf import settings
 from django.db import models
 from django.urls import reverse
@@ -15,14 +14,8 @@ class Notification(models.Model):
         FINE = "fine", "Fine"
         SYSTEM = "system", "Library"
 
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="notifications",
-    )
-    category = models.CharField(
-        max_length=10, choices=Category.choices, default=Category.SYSTEM
-    )
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications")
+    category = models.CharField(max_length=10, choices=Category.choices, default=Category.SYSTEM)
     title = models.CharField(max_length=140)
     message = models.TextField(blank=True)
     link = models.CharField(max_length=200, blank=True)
@@ -39,23 +32,15 @@ class Notification(models.Model):
     @property
     def tone(self):
         return {
-            "request": "primary",
-            "issue": "primary",
-            "return": "success",
-            "due": "warning",
-            "overdue": "danger",
-            "fine": "danger",
-            "system": "neutral",
+            "request": "primary", "issue": "primary", "return": "success", "due": "warning",
+            "overdue": "danger", "fine": "danger",
         }.get(self.category, "neutral")
 
 
 class ActivityLog(models.Model):
     actor = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="activities",
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name="activities",
     )
     action = models.CharField(max_length=80, db_index=True)
     description = models.TextField()
@@ -78,18 +63,13 @@ class ActivityLog(models.Model):
     def record(cls, actor, action, description, target=""):
         return cls.objects.create(
             actor=actor if getattr(actor, "is_authenticated", False) else None,
-            action=action,
-            description=description,
-            target=target[:200],
+            action=action, description=description, target=target[:200],
         )
 
 
 def notify(user, title, message="", category="system", link=""):
     """Create one in-app notification for a user."""
     return Notification.objects.create(
-        user=user,
-        title=title[:140],
-        message=message,
-        category=category,
-        link=link or reverse("notifications"),
+        user=user, title=title[:140], message=message,
+        category=category, link=link or reverse("notifications"),
     )

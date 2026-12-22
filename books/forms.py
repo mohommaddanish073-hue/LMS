@@ -1,5 +1,4 @@
 """Catalogue forms."""
-
 from django import forms
 from django.core.exceptions import ValidationError
 
@@ -12,11 +11,7 @@ class CategoryForm(StyledFormMixin, forms.ModelForm):
     class Meta:
         model = Category
         fields = ["name", "description"]
-        widgets = {
-            "description": forms.Textarea(
-                attrs={"rows": 3, "placeholder": "Short description (optional)"}
-            )
-        }
+        widgets = {"description": forms.Textarea(attrs={"rows": 3, "placeholder": "Short description (optional)"})}
 
     def clean_name(self):
         name = " ".join(self.cleaned_data["name"].split())
@@ -30,29 +25,18 @@ class CategoryForm(StyledFormMixin, forms.ModelForm):
 
 class BookForm(StyledFormMixin, forms.ModelForm):
     cover_from_gallery = forms.ChoiceField(
-        required=False,
-        label="Reuse a cover from the gallery",
+        required=False, label="Reuse a cover from the gallery",
         help_text="Pick an existing cover, or upload a new image below. A new upload wins.",
     )
 
     class Meta:
         model = Book
         fields = [
-            "title",
-            "author",
-            "isbn",
-            "category",
-            "publisher",
-            "publication_year",
-            "shelf_number",
-            "total_quantity",
-            "description",
-            "cover",
+            "title", "author", "isbn", "category", "publisher", "publication_year",
+            "shelf_number", "total_quantity", "description", "cover",
         ]
         widgets = {
-            "description": forms.Textarea(
-                attrs={"rows": 4, "placeholder": "Summary shown on the book page"}
-            ),
+            "description": forms.Textarea(attrs={"rows": 4, "placeholder": "Summary shown on the book page"}),
             "publication_year": forms.NumberInput(attrs={"min": 1400, "max": 2100}),
             "total_quantity": forms.NumberInput(attrs={"min": 1, "max": 999}),
         }
@@ -64,19 +48,15 @@ class BookForm(StyledFormMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        choices = [("", "No gallery cover")]
-        seen = set()
+        choices, seen = [("", "No gallery cover")], set()
         rows = (
-            Book.objects.exclude(cover="")
-            .exclude(cover__isnull=True)
-            .order_by("title")
-            .values_list("cover", "title")
+            Book.objects.exclude(cover="").exclude(cover__isnull=True)
+            .order_by("title").values_list("cover", "title")
         )
         for path, title in rows:
-            if path in seen:
-                continue
-            seen.add(path)
-            choices.append((path, title))
+            if path not in seen:
+                seen.add(path)
+                choices.append((path, title))
         self.fields["cover_from_gallery"].choices = choices
 
     def clean_isbn(self):
@@ -94,8 +74,7 @@ class BookForm(StyledFormMixin, forms.ModelForm):
             active = self.instance.issues.filter(status="issued").count()
             if total < active:
                 raise ValidationError(
-                    f"{active} copies are currently on loan; total copies cannot be "
-                    f"lower than that."
+                    f"{active} copies are currently on loan; total copies cannot be lower than that."
                 )
         return total
 

@@ -1,10 +1,5 @@
-"""Authentication and profile forms.
-
-All validation happens on the server. Roles are never read from submitted data.
-"""
-
+"""Authentication and profile forms. All validation happens on the server."""
 from django import forms
-from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import (
     AuthenticationForm,
     PasswordChangeForm,
@@ -15,13 +10,7 @@ from django.contrib.auth.forms import (
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
-from .models import (
-    DEPARTMENT_CHOICES,
-    YEAR_CHOICES,
-    StudentProfile,
-    User,
-    create_student,
-)
+from .models import DEPARTMENT_CHOICES, YEAR_CHOICES, StudentProfile, User, create_student
 
 
 class StyledFormMixin:
@@ -31,17 +20,17 @@ class StyledFormMixin:
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             widget = field.widget
-            existing = widget.attrs.get("class", "")
-            if isinstance(widget, forms.CheckboxInput):
-                css = "checkbox-input"
-            elif isinstance(widget, (forms.Select, forms.SelectMultiple)):
-                css = "select-input"
-            elif isinstance(widget, forms.Textarea):
-                css = "textarea-input"
-            elif isinstance(widget, forms.FileInput):
-                css = "file-input"
+            for widget_type, css in (
+                (forms.CheckboxInput, "checkbox-input"),
+                ((forms.Select, forms.SelectMultiple), "select-input"),
+                (forms.Textarea, "textarea-input"),
+                (forms.FileInput, "file-input"),
+            ):
+                if isinstance(widget, widget_type):
+                    break
             else:
                 css = "text-input"
+            existing = widget.attrs.get("class", "")
             widget.attrs["class"] = f"{existing} {css}".strip()
             if isinstance(widget, (forms.TextInput, forms.EmailInput, forms.PasswordInput)):
                 widget.attrs.setdefault("autocomplete", "off")
@@ -49,14 +38,10 @@ class StyledFormMixin:
 
 class StudentRegistrationForm(StyledFormMixin, UserCreationForm):
     full_name = forms.CharField(
-        max_length=150,
-        label="Full name",
+        max_length=150, label="Full name",
         widget=forms.TextInput(attrs={"placeholder": "e.g. Ananya Sharma"}),
     )
-    email = forms.EmailField(
-        label="Email address",
-        help_text="Use your VIT email address ending with @vit.edu.",
-    )
+    email = forms.EmailField(label="Email address", help_text="Use your VIT email address ending with @vit.edu.")
     department = forms.ChoiceField(choices=DEPARTMENT_CHOICES, label="Department")
     roll_number = forms.CharField(
         max_length=40, label="Roll number",
@@ -66,9 +51,7 @@ class StudentRegistrationForm(StyledFormMixin, UserCreationForm):
         max_length=40, label="PRN",
         widget=forms.TextInput(attrs={"placeholder": "e.g. 123456789012"}),
     )
-    year_of_study = forms.TypedChoiceField(
-        choices=YEAR_CHOICES, coerce=int, label="Year of study", initial=1
-    )
+    year_of_study = forms.TypedChoiceField(choices=YEAR_CHOICES, coerce=int, label="Year of study", initial=1)
 
     class Meta:
         model = User
@@ -93,9 +76,7 @@ class StudentRegistrationForm(StyledFormMixin, UserCreationForm):
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
         if not email.endswith("@vit.edu"):
-            raise ValidationError(
-                "Use your VIT email address ending with @vit.edu."
-            )
+            raise ValidationError("Use your VIT email address ending with @vit.edu.")
         if User.objects.filter(email__iexact=email).exists():
             raise ValidationError("An account with this email already exists.")
         return email
@@ -109,17 +90,11 @@ class StudentRegistrationForm(StyledFormMixin, UserCreationForm):
     def save(self, commit=True):
         data = self.cleaned_data
         user, profile = create_student(
-            username=data["username"],
-            email=data["email"],
-            password=data["password1"],
-            full_name=data["full_name"],
-            department=data["department"],
-            roll_number=data["roll_number"],
-            prn=data["prn"],
-            year_of_study=data["year_of_study"],
+            username=data["username"], email=data["email"], password=data["password1"],
+            full_name=data["full_name"], department=data["department"],
+            roll_number=data["roll_number"], prn=data["prn"], year_of_study=data["year_of_study"],
         )
-        self.instance = user
-        self.profile = profile
+        self.instance, self.profile = user, profile
         return user
 
 
@@ -133,8 +108,7 @@ class StudentLoginForm(StyledFormMixin, AuthenticationForm):
         widget=forms.TextInput(attrs={"autofocus": True, "placeholder": "Your username"}),
     )
     password = forms.CharField(
-        label="Password",
-        strip=False,
+        label="Password", strip=False,
         widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
     )
 
@@ -143,8 +117,7 @@ class StudentLoginForm(StyledFormMixin, AuthenticationForm):
         if user.is_staff or user.role == User.Roles.ADMIN:
             raise ValidationError(
                 "This is the student sign-in page. Staff members should use the "
-                "administrator sign-in page.",
-                code="staff_account",
+                "administrator sign-in page.", code="staff_account",
             )
 
 
@@ -158,8 +131,7 @@ class AdminLoginForm(StyledFormMixin, AuthenticationForm):
         widget=forms.TextInput(attrs={"autofocus": True, "placeholder": "Staff username"}),
     )
     password = forms.CharField(
-        label="Password",
-        strip=False,
+        label="Password", strip=False,
         widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
     )
 
@@ -168,8 +140,7 @@ class AdminLoginForm(StyledFormMixin, AuthenticationForm):
         if not (user.is_staff or user.role == User.Roles.ADMIN):
             raise ValidationError(
                 "These credentials do not have administrator access. Students must use "
-                "the student sign-in page.",
-                code="not_admin",
+                "the student sign-in page.", code="not_admin",
             )
 
 
@@ -181,19 +152,14 @@ class ProfileForm(StyledFormMixin, forms.ModelForm):
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
-        if (
-            User.objects.filter(email__iexact=email)
-            .exclude(pk=self.instance.pk)
-            .exists()
-        ):
+        if User.objects.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
             raise ValidationError("Another account already uses this email address.")
         return email
 
 
 class ProfilePictureForm(StyledFormMixin, forms.ModelForm):
     profile_picture = forms.ImageField(
-        label="Choose a profile picture",
-        required=True,
+        label="Choose a profile picture", required=True,
         widget=forms.FileInput(attrs={"accept": "image/*"}),
         help_text="Choose a photo from your gallery. JPG, PNG or WEBP, up to 4 MB.",
     )
@@ -210,36 +176,25 @@ class AdminStudentEditForm(StyledFormMixin, forms.Form):
     last_name = forms.CharField(max_length=150, label="Last name", required=False)
     email = forms.EmailField(label="Email address")
     phone = forms.CharField(max_length=20, label="Phone", required=False)
-    address = forms.CharField(
-        label="Address", required=False, widget=forms.Textarea(attrs={"rows": 2})
-    )
+    address = forms.CharField(label="Address", required=False, widget=forms.Textarea(attrs={"rows": 2}))
     enrollment_number = forms.CharField(max_length=30, label="Enrollment number")
     roll_number = forms.CharField(max_length=40, label="Roll number", required=False)
     prn = forms.CharField(max_length=40, label="PRN", required=False)
     department = forms.ChoiceField(choices=DEPARTMENT_CHOICES)
-    year_of_study = forms.TypedChoiceField(
-        choices=YEAR_CHOICES, coerce=int, label="Year of study"
-    )
+    year_of_study = forms.TypedChoiceField(choices=YEAR_CHOICES, coerce=int, label="Year of study")
 
     def __init__(self, *args, student=None, **kwargs):
         self.student = student
         super().__init__(*args, **kwargs)
         if student is not None and not self.is_bound:
             profile = student.student_profile
-            self.initial.update(
-                {
-                    "first_name": student.first_name,
-                    "last_name": student.last_name,
-                    "email": student.email,
-                    "phone": student.phone,
-                    "address": student.address,
-                    "enrollment_number": profile.enrollment_number,
-                    "roll_number": profile.roll_number,
-                    "prn": profile.prn,
-                    "department": profile.department,
-                    "year_of_study": profile.year_of_study,
-                }
-            )
+            self.initial.update({
+                "first_name": student.first_name, "last_name": student.last_name,
+                "email": student.email, "phone": student.phone, "address": student.address,
+                "enrollment_number": profile.enrollment_number, "roll_number": profile.roll_number,
+                "prn": profile.prn, "department": profile.department,
+                "year_of_study": profile.year_of_study,
+            })
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
@@ -261,20 +216,13 @@ class AdminStudentEditForm(StyledFormMixin, forms.Form):
 
     @transaction.atomic
     def save(self):
-        student = self.student
-        data = self.cleaned_data
-        student.first_name = data["first_name"]
-        student.last_name = data["last_name"]
-        student.email = data["email"]
-        student.phone = data["phone"]
-        student.address = data["address"]
+        student, data = self.student, self.cleaned_data
+        for field in ("first_name", "last_name", "email", "phone", "address"):
+            setattr(student, field, data[field])
         student.save()
         profile = student.student_profile
-        profile.enrollment_number = data["enrollment_number"]
-        profile.roll_number = data["roll_number"]
-        profile.prn = data["prn"]
-        profile.department = data["department"]
-        profile.year_of_study = data["year_of_study"]
+        for field in ("enrollment_number", "roll_number", "prn", "department", "year_of_study"):
+            setattr(profile, field, data[field])
         profile.save()
         return student
 
