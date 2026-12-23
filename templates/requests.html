@@ -1,0 +1,81 @@
+{% extends "panel.html" %}
+
+{% block title %}My requests · {{ library.library_name }}{% endblock %}
+{% block crumb %}My requests{% endblock %}
+{% block heading %}My book requests{% endblock %}
+{% block subheading %}Track every request from submission to decision.{% endblock %}
+
+{% block page_actions %}
+  <a class="btn btn--primary" href="{% url 'student_library' %}">
+    <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> New request
+  </a>
+{% endblock %}
+
+{% block page_content %}
+  <div class="tabs mb-16">
+    <a class="tabs__link {% if status == 'all' %}is-active{% endif %}" href="{% url 'student_requests' %}?status=all">
+      All <span class="tabs__count">{{ counts.all|default:0 }}</span>
+    </a>
+    <a class="tabs__link {% if status == 'pending' %}is-active{% endif %}" href="{% url 'student_requests' %}?status=pending">
+      Pending <span class="tabs__count">{{ counts.pending|default:0 }}</span>
+    </a>
+    <a class="tabs__link {% if status == 'approved' %}is-active{% endif %}" href="{% url 'student_requests' %}?status=approved">
+      Approved <span class="tabs__count">{{ counts.approved|default:0 }}</span>
+    </a>
+    <a class="tabs__link {% if status == 'rejected' %}is-active{% endif %}" href="{% url 'student_requests' %}?status=rejected">
+      Rejected <span class="tabs__count">{{ counts.rejected|default:0 }}</span>
+    </a>
+    <a class="tabs__link {% if status == 'cancelled' %}is-active{% endif %}" href="{% url 'student_requests' %}?status=cancelled">
+      Cancelled <span class="tabs__count">{{ counts.cancelled|default:0 }}</span>
+    </a>
+  </div>
+
+  <div class="table-wrap">
+    {% if requests %}
+      <div class="table-scroll">
+        <table class="table table--compact">
+          <thead>
+            <tr>
+              <th>Book</th>
+              <th>Requested</th>
+              <th>Status</th>
+              <th>Librarian note</th>
+              <th class="align-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for req in requests %}
+              <tr>
+                <td>
+                  <div class="table__title">{{ req.book.title }}</div>
+                  <div class="table__sub">{{ req.book.author }}</div>
+                </td>
+                <td class="table__num">{{ req.created_at|date:"d M Y" }}</td>
+                <td><span class="badge badge--{{ req.status_tone }}">{{ req.get_status_display }}</span></td>
+                <td class="text-sm text-muted">
+                  {% if req.admin_note %}{{ req.admin_note }}{% elif req.status == 'pending' %}Awaiting review{% else %}—{% endif %}
+                </td>
+                <td>
+                  <div class="table__actions">
+                    <a class="btn btn--secondary btn--sm" href="{% url 'book_detail' req.book.pk %}">View book</a>
+                    {% if req.is_pending %}
+                      <form method="post" action="{% url 'student_cancel_request' req.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn--soft-danger btn--sm">Cancel</button>
+                      </form>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      {% include "partials/_empty.html" with title="No requests here" text="Browse the catalogue and request a title — your request history will build up here." icon="inbox" %}
+      <div class="text-center mb-20">
+        <a class="btn btn--primary" href="{% url 'student_library' %}">Browse books</a>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

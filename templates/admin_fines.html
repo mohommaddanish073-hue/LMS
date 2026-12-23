@@ -1,0 +1,119 @@
+{% extends "panel.html" %}
+
+{% block title %}Fines · {{ library.library_name }}{% endblock %}
+{% block crumb %}Fines{% endblock %}
+{% block heading %}Fine management{% endblock %}
+{% block subheading %}Overdue charges are calculated from the daily rate in library settings. Each loan can only generate one fine.{% endblock %}
+
+{% block page_actions %}
+  <a class="btn btn--secondary" href="{% url 'admin_settings' %}">
+    <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg> Fine settings
+  </a>
+{% endblock %}
+
+{% block page_content %}
+  <div class="summary-strip mb-20">
+    <div class="summary-cell">
+      <div class="summary-cell__label">Unpaid fines</div>
+      <div class="summary-cell__value{% if unpaid_total %} summary-cell__value--danger{% endif %}">{{ currency }}{{ unpaid_total|floatformat:2 }}</div>
+      <div class="summary-cell__hint">{{ unpaid_count }} record{{ unpaid_count|pluralize }}</div>
+    </div>
+    <div class="summary-cell">
+      <div class="summary-cell__label">Collected</div>
+      <div class="summary-cell__value summary-cell__value--success">{{ currency }}{{ paid_total|floatformat:2 }}</div>
+      <div class="summary-cell__hint">{{ paid_count }} paid fine{{ paid_count|pluralize }}</div>
+    </div>
+    <div class="summary-cell">
+      <div class="summary-cell__label">Daily rate</div>
+      <div class="summary-cell__value">{{ currency }}{{ library.fine_per_day|floatformat:2 }}</div>
+      <div class="summary-cell__hint">Per overdue day</div>
+    </div>
+  </div>
+
+  <div class="tabs mb-16">
+    <a class="tabs__link {% if status == 'unpaid' %}is-active{% endif %}" href="{% url 'admin_fines' %}?status=unpaid">
+      Unpaid <span class="tabs__count">{{ unpaid_count }}</span>
+    </a>
+    <a class="tabs__link {% if status == 'paid' %}is-active{% endif %}" href="{% url 'admin_fines' %}?status=paid">
+      Paid <span class="tabs__count">{{ paid_count }}</span>
+    </a>
+    <a class="tabs__link {% if status == 'all' %}is-active{% endif %}" href="{% url 'admin_fines' %}?status=all">All</a>
+  </div>
+
+  <form class="toolbar" method="get" action="{% url 'admin_fines' %}">
+    <input type="hidden" name="status" value="{{ status }}">
+    <div class="toolbar__field toolbar__field--grow">
+      <label class="toolbar__label" for="q">Search fines</label>
+      <div class="search-field">
+        <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+        <input class="input" type="search" id="q" name="q" value="{{ query }}" placeholder="Student name, enrollment number or book title">
+      </div>
+    </div>
+    <div class="toolbar__actions">
+      <button type="submit" class="btn btn--primary btn--sm">Search</button>
+      <a class="btn btn--ghost btn--sm" href="{% url 'admin_fines' %}?status={{ status }}">Reset</a>
+    </div>
+  </form>
+
+  <div class="table-wrap">
+    {% if page_obj.object_list %}
+      <div class="table-scroll">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Book</th>
+              <th class="align-center">Days late</th>
+              <th class="align-right">Amount</th>
+              <th>Recorded</th>
+              <th>Status</th>
+              <th class="align-right">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for fine in page_obj %}
+              <tr>
+                <td>
+                  <a class="table__title" href="{% url 'admin_student_detail' fine.student.pk %}">{{ fine.student.full_name }}</a>
+                  <div class="table__sub mono">{{ fine.student.student_profile.student_id|default:fine.student.username }}</div>
+                </td>
+                <td>
+                  <div class="table__title">{{ fine.title }}</div>
+                  {% if fine.is_manual %}
+                    <div class="table__sub">Manual charge</div>
+                  {% else %}
+                    <div class="table__sub">Due {{ fine.issue.due_date|date:"d M Y" }}</div>
+                  {% endif %}
+                </td>
+                <td class="align-center table__num">{% if fine.is_manual %}—{% else %}{{ fine.days_overdue }}{% endif %}</td>
+                <td class="align-right table__num text-strong">{{ currency }}{{ fine.amount|floatformat:2 }}</td>
+                <td class="table__num">{{ fine.created_at|date:"d M Y" }}</td>
+                <td>
+                  <span class="badge badge--{{ fine.status_tone }}">{{ fine.status_label }}</span>
+                  {% if fine.is_paid and fine.paid_at %}<div class="table__sub">{{ fine.paid_at|date:"d M Y" }}</div>{% endif %}
+                  {% if fine.payment_reference %}<div class="table__sub mono">{{ fine.payment_reference }}</div>{% endif %}
+                </td>
+                <td>
+                  <div class="table__actions">
+                    {% if fine.is_paid %}
+                      <span class="text-faint text-sm">Settled</span>
+                    {% else %}
+                      <form method="post" action="{% url 'admin_fine_pay' fine.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit" class="btn btn--soft btn--sm">Mark paid</button>
+                      </form>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include "partials/_pagination.html" %}
+    {% else %}
+      {% include "partials/_empty.html" with title="No fines in this view" text="Fines are generated automatically when a book is returned late." icon="cash" %}
+    {% endif %}
+  </div>
+{% endblock %}

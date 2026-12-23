@@ -1,0 +1,48 @@
+{% with name=request.resolver_match.url_name %}
+<nav class="mobile-nav" aria-label="Mobile navigation">
+  {% if is_admin_user %}
+    <a class="mobile-nav__item {% if name == 'admin_dashboard' %}is-active{% endif %}" href="{% url 'admin_dashboard' %}">
+      <svg class="icon" aria-hidden="true"><use href="#i-dashboard"></use></svg>
+      <span>Home</span>
+    </a>
+    <a class="mobile-nav__item {% if name == 'admin_books' or name == 'admin_book_create' or name == 'admin_book_edit' or name == 'admin_book_delete' or name == 'admin_book_archive' or name == 'admin_book_stock' %}is-active{% endif %}" href="{% url 'admin_books' %}">
+      <svg class="icon" aria-hidden="true"><use href="#i-book"></use></svg>
+      <span>Books</span>
+    </a>
+    <a class="mobile-nav__item {% if name == 'admin_requests' %}is-active{% endif %}" href="{% url 'admin_requests' %}">
+      <svg class="icon" aria-hidden="true"><use href="#i-inbox"></use></svg>
+      <span>Requests</span>
+      {% if pending_request_count %}<span class="mobile-nav__badge">{{ pending_request_count }}</span>{% endif %}
+    </a>
+    <a class="mobile-nav__item {% if name == 'admin_issues' or name == 'admin_issue_create' or name == 'admin_returns' or name == 'admin_return_history' %}is-active{% endif %}" href="{% url 'admin_issues' %}">
+      <svg class="icon" aria-hidden="true"><use href="#i-loan"></use></svg>
+      <span>Loans</span>
+    </a>
+    <a class="mobile-nav__item {% if name == 'admin_students' or name == 'admin_student_detail' or name == 'admin_student_edit' %}is-active{% endif %}" href="{% url 'admin_students' %}">
+      <svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg>
+      <span>Students</span>
+    </a>
+  {% else %}
+    <a class="mobile-nav__item {% if name == 'student_dashboard' %}is-active{% endif %}" href="{% url 'student_dashboard' %}">
+      <svg class="icon" aria-hidden="true"><use href="#i-dashboard"></use></svg>
+      <span>Home</span>
+    </a>
+    <a class="mobile-nav__item {% if name == 'student_library' or name == 'book_detail' %}is-active{% endif %}" href="{% url 'student_library' %}">
+      <svg class="icon" aria-hidden="true"><use href="#i-books"></use></svg>
+      <span>Browse</span>
+    </a>
+    <a class="mobile-nav__item {% if name == 'student_my_books' %}is-active{% endif %}" href="{% url 'student_my_books' %}">
+      <svg class="icon" aria-hidden="true"><use href="#i-book"></use></svg>
+      <span>My books</span>
+    </a>
+    <a class="mobile-nav__item {% if name == 'student_requests' %}is-active{% endif %}" href="{% url 'student_requests' %}">
+      <svg class="icon" aria-hidden="true"><use href="#i-inbox"></use></svg>
+      <span>Requests</span>
+    </a>
+    <a class="mobile-nav__item {% if name == 'virtual_id_card' %}is-active{% endif %}" href="{% url 'virtual_id_card' %}">
+      <svg class="icon" aria-hidden="true"><use href="#i-id-card"></use></svg>
+      <span>ID card</span>
+    </a>
+  {% endif %}
+</nav>
+{% endwith %}

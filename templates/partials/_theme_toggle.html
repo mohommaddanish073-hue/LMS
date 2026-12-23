@@ -1,0 +1,8 @@
+<form method="post" action="{% url 'theme_toggle' %}" class="theme-form">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <button type="submit" class="icon-btn theme-btn" aria-label="{% if theme == 'dark' %}Switch to light theme{% else %}Switch to dark theme{% endif %}" title="{% if theme == 'dark' %}Light theme{% else %}Dark theme{% endif %}">
+    <svg class="icon theme-icon-sun" aria-hidden="true"><use href="#i-sun"></use></svg>
+    <svg class="icon theme-icon-moon" aria-hidden="true"><use href="#i-moon"></use></svg>
+  </button>
+</form>

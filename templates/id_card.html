@@ -1,0 +1,73 @@
+{% extends "panel.html" %}
+
+{% block title %}Virtual ID card · {{ library.library_name }}{% endblock %}
+{% block crumb %}Virtual ID card{% endblock %}
+{% block heading %}Virtual ID card{% endblock %}
+{% block subheading %}Show this card at the library desk when you borrow or return books.{% endblock %}
+
+{% block page_actions %}
+  <a class="btn btn--secondary" href="{% url 'student_dashboard' %}">
+    <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg> Back to dashboard
+  </a>
+{% endblock %}
+
+{% block page_content %}
+  <div class="id-card-wrap">
+    <article class="id-card" aria-label="Virtual student library ID card">
+      <header class="id-card__top">
+        <span class="id-card__type">{{ library.library_name }} · Student Library ID</span>
+        <span class="id-card__status{% if not profile.user.is_active %} id-card__status--off{% endif %}">
+          <span class="dot" aria-hidden="true"></span> {{ profile.account_status }}
+        </span>
+      </header>
+
+      <div class="id-card__body">
+        <div class="id-card__photo">
+          {% include "partials/_avatar.html" with user=profile.user size="avatar--xl" %}
+        </div>
+        <h2 class="id-card__name">{{ profile.user.full_name }}</h2>
+        <p class="id-card__meta">Roll: {{ profile.roll_number|default:"Not set" }} · {{ profile.department }}</p>
+        <p class="id-card__meta">{{ profile.year_label }} · PRN: {{ profile.prn|default:"Not set" }}</p>
+
+        <div class="id-card__library-id">
+          <div class="id-card__id-label">Library ID</div>
+          <div class="id-card__id-value">{{ profile.student_id }}</div>
+          <div class="id-card__id-note">Generated when your account was created. Use this ID at the library desk.</div>
+        </div>
+
+        <div class="id-card__scan" aria-hidden="true">
+          <span class="id-card__barcode"></span>
+          <span class="id-card__qr"></span>
+        </div>
+
+        <dl class="id-card__details">
+          <div class="id-card__detail id-card__detail--wide">
+            <dt>Department / Branch</dt>
+            <dd>{{ profile.department }}</dd>
+          </div>
+          <div class="id-card__detail">
+            <dt>Year of study</dt>
+            <dd>{{ profile.year_label }}</dd>
+          </div>
+          <div class="id-card__detail">
+            <dt>Roll number</dt>
+            <dd>{{ profile.roll_number|default:"Not set" }}</dd>
+          </div>
+          <div class="id-card__detail">
+            <dt>PRN</dt>
+            <dd>{{ profile.prn|default:"Not set" }}</dd>
+          </div>
+          <div class="id-card__detail id-card__detail--wide">
+            <dt>Enrollment number</dt>
+            <dd>{{ profile.enrollment_number }}</dd>
+          </div>
+        </dl>
+      </div>
+
+      <footer class="id-card__foot">
+        <span>If found, please return this card to the library desk.</span>
+        <span>Library desk: {{ library.contact_phone }}</span>
+      </footer>
+    </article>
+  </div>
+{% endblock %}

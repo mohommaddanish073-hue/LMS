@@ -1,0 +1,21 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en" data-theme="{{ theme|default:'light' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Modern library management system for students and library staff.">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}{{ library.library_name }}{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{% static 'img/logo.png' %}">
+  <link rel="stylesheet" href="{% static 'style.css' %}?v=7">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% include "partials/_icons.html" %}
+  {% block body %}
+    <main class="content">
+      {% include "partials/_messages.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  {% endblock %}
+</body>
+</html>

@@ -1,0 +1,131 @@
+{% extends "panel.html" %}
+
+{% block title %}{% if fine.is_paid %}Payment receipt{% else %}Pay fine{% endif %} · {{ library.library_name }}{% endblock %}
+{% block crumb %}Fines{% endblock %}
+{% block heading %}{% if fine.is_paid %}Payment receipt{% else %}Pay fine online{% endif %}{% endblock %}
+{% block subheading %}{% if fine.is_paid %}Reference {{ fine.payment_reference }} · demo payment{% else %}A demo card payment. No real money moves and no card details are saved.{% endif %}{% endblock %}
+
+{% block page_content %}
+  <a class="btn btn--ghost btn--sm mb-16" href="{% url 'student_history' %}">
+    <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg> Back to my history
+  </a>
+
+  <div class="detail-split">
+    <div class="card panel">
+      <div class="card__head card__head--bordered">
+        <div>
+          <h2 class="card__title">{{ fine.title }}</h2>
+          <p class="card__subtitle">{% if fine.is_manual %}Manual charge{% else %}Late return{% endif %}</p>
+        </div>
+        <span class="badge badge--{{ fine.status_tone }}">{{ fine.status_label }}</span>
+      </div>
+      <div class="card__body">
+        <div class="meta-list">
+          <div class="meta-list__row">
+            <span class="meta-list__label">Amount</span>
+            <span class="meta-list__value text-strong">{{ currency }}{{ fine.amount|floatformat:2 }}</span>
+          </div>
+          {% if fine.issue %}
+            <div class="meta-list__row">
+              <span class="meta-list__label">Book</span>
+              <span class="meta-list__value">{{ fine.issue.book.title }}</span>
+            </div>
+            <div class="meta-list__row">
+              <span class="meta-list__label">Days late</span>
+              <span class="meta-list__value">{{ fine.days_overdue }}</span>
+            </div>
+          {% endif %}
+          <div class="meta-list__row">
+            <span class="meta-list__label">Student</span>
+            <span class="meta-list__value">{{ request.user.full_name }}</span>
+          </div>
+          <div class="meta-list__row">
+            <span class="meta-list__label">Recorded</span>
+            <span class="meta-list__value">{{ fine.created_at|date:"d M Y" }}</span>
+          </div>
+          {% if fine.is_paid %}
+            <div class="meta-list__row">
+              <span class="meta-list__label">Paid on</span>
+              <span class="meta-list__value">{{ fine.paid_at|date:"d M Y, H:i" }}</span>
+            </div>
+            <div class="meta-list__row">
+              <span class="meta-list__label">Reference</span>
+              <span class="meta-list__value mono">{{ fine.payment_reference }}</span>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="stack">
+      {% if fine.is_paid %}
+        <div class="card panel">
+          <div class="card__head card__head--bordered">
+            <div>
+              <h2 class="card__title">Payment complete</h2>
+              <p class="card__subtitle">Settled in the demo system</p>
+            </div>
+            <span class="badge badge--success"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Paid</span>
+          </div>
+          <div class="card__body">
+            <p class="text-sm mb-16">
+              Thank you. Your fine is marked as paid with reference
+              <span class="mono">{{ fine.payment_reference }}</span>.
+              This was a demo payment: no money was taken, no gateway was
+              contacted, and no card details were stored.
+            </p>
+            <a class="btn btn--secondary btn--sm" href="{% url 'student_history' %}">View my fines</a>
+          </div>
+        </div>
+      {% else %}
+        <div class="card panel">
+          <div class="card__head card__head--bordered">
+            <div>
+              <h2 class="card__title">Card details</h2>
+              <p class="card__subtitle">Demo only — any 16 digits work</p>
+            </div>
+          </div>
+          <div class="card__body">
+            <div class="alert alert--warning mb-16">
+              <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+              <div>
+                <span class="alert__title">This is not a real payment.</span>
+                No bank, UPI app or gateway is used. Type any number to see the
+                demo. Nothing you type is saved.
+              </div>
+            </div>
+
+            <form class="fine-form" method="post" action="{% url 'student_fine_pay' fine.pk %}">
+              {% csrf_token %}
+              {% include "partials/_field.html" with field=form.cardholder %}
+              {% include "partials/_field.html" with field=form.card_number %}
+              <div class="form-grid">
+                {% include "partials/_field.html" with field=form.expiry %}
+                {% include "partials/_field.html" with field=form.cvv %}
+              </div>
+              <button type="submit" class="btn btn--primary">
+                <svg class="icon" aria-hidden="true"><use href="#i-cash"></use></svg>
+                Pay {{ currency }}{{ fine.amount|floatformat:2 }} (demo)
+              </button>
+            </form>
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="card">
+        <div class="card__head card__head--bordered">
+          <div>
+            <h2 class="card__title">Other ways to pay</h2>
+            <p class="card__subtitle">Cash at the library desk</p>
+          </div>
+        </div>
+        <div class="card__body">
+          <p class="text-sm">
+            Bring your student ID to the desk. Staff can also mark this fine as
+            paid from the fine management page.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

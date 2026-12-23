@@ -1,0 +1,291 @@
+{% extends "panel.html" %}
+
+{% block title %}Dashboard · {{ library.library_name }}{% endblock %}
+{% block crumb %}Dashboard{% endblock %}
+
+{% block page_content %}
+  <div class="dash-hero dash-hero--admin">
+    <div class="dash-hero__side">
+      <section class="card card--padded dash-welcome">
+        <p class="eyebrow">{{ library.library_name }} · {{ today|date:"D, d M Y" }}</p>
+        <h1 class="dash-welcome__title">Welcome back, {{ request.user.first_name|default:request.user.username }}! <span aria-hidden="true">👋</span></h1>
+        <p class="dash-welcome__text">Library overview · live figures from the catalogue and circulation desk.</p>
+
+        {% if overdue_loans %}
+          <div class="alert alert--warning dash-welcome__alert">
+            <svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg>
+            <div>
+              <span class="alert__title">Overdue: {{ overdue_loans|length }} loan{{ overdue_loans|length|pluralize }} need follow-up.</span>
+              <a href="{% url 'admin_returns' %}">Open the returns desk</a>
+            </div>
+          </div>
+        {% else %}
+          <div class="alert alert--success dash-welcome__alert">
+            <svg class="icon" aria-hidden="true"><use href="#i-check-circle"></use></svg>
+            <div><span class="alert__title">All loans are on time.</span> No overdue books right now.</div>
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="card card--padded">
+        <h2 class="card__title">Quick Actions</h2>
+        <div class="quick-actions">
+          <a class="quick-action" href="{% url 'admin_book_create' %}">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> Add Book
+          </a>
+          <a class="quick-action" href="{% url 'admin_issue_create' %}">
+            <svg class="icon" aria-hidden="true"><use href="#i-loan"></use></svg> Issue Book
+          </a>
+          <a class="quick-action" href="{% url 'admin_requests' %}">
+            <svg class="icon" aria-hidden="true"><use href="#i-inbox"></use></svg> Requests
+          </a>
+          <a class="quick-action" href="{% url 'admin_returns' %}">
+            <svg class="icon" aria-hidden="true"><use href="#i-return"></use></svg> Returns
+          </a>
+          <a class="quick-action" href="{% url 'admin_students' %}">
+            <svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg> Students
+          </a>
+        </div>
+      </section>
+    </div>
+
+    <section class="card panel chart-card">
+      <div class="card__head card__head--bordered">
+        <div>
+          <h2 class="card__title">Monthly Issues &amp; Returns</h2>
+          <p class="card__subtitle">Last six months</p>
+        </div>
+        <div class="legend">
+          <span class="legend__item"><span class="legend__swatch"></span> Issued</span>
+          <span class="legend__item"><span class="legend__swatch legend__swatch--success"></span> Returned</span>
+        </div>
+      </div>
+      <div class="card__body">
+        <div class="vchart" role="img" aria-label="Issues and returns per month for the last six months">
+          {% for row in monthly %}
+            <div class="vchart__col" title="{{ row.full_label }}: {{ row.issues }} issued, {{ row.returns }} returned">
+              <div class="vchart__bars">
+                <span class="vchart__bar" style="--h: {{ row.issue_pct }}%"><span class="vchart__tip">{{ row.issues }}</span></span>
+                <span class="vchart__bar vchart__bar--return" style="--h: {{ row.return_pct }}%"><span class="vchart__tip">{{ row.returns }}</span></span>
+              </div>
+              <span class="vchart__label">{{ row.label }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <aside class="card panel queue-card">
+      <div class="card__head card__head--bordered">
+        <div>
+          <h2 class="card__title">Pending Requests</h2>
+          <p class="card__subtitle">{{ pending_request_count }} awaiting review</p>
+        </div>
+        <a class="section-link" href="{% url 'admin_requests' %}">
+          Review <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </a>
+      </div>
+      {% if pending_requests %}
+        <div class="row-list">
+          {% for req in pending_requests %}
+            <div class="row-list__item">
+              <div class="row-list__main">
+                {% include "partials/_avatar.html" with user=req.student size="avatar--sm" %}
+                <div>
+                  <div class="row-list__title truncate">{{ req.book.title }}</div>
+                  <div class="row-list__meta">{{ req.student.full_name }} · {{ req.created_at|date:"d M" }}</div>
+                </div>
+              </div>
+              <div class="row-list__side">
+                <form method="post" action="{% url 'admin_request_approve' req.pk %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{% url 'admin_dashboard' %}">
+                  <button type="submit" class="btn btn--soft btn--sm">Approve</button>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        {% include "partials/_empty.html" with title="No pending requests" text="All student requests have been reviewed." icon="check-circle" %}
+      {% endif %}
+    </aside>
+  </div>
+
+  <div class="stat-grid mt-20">
+    {% for stat in stats %}
+      <div class="stat stat--{{ stat.tone }}">
+        <span class="stat__icon stat__icon--{{ stat.tone }}">
+          <svg class="icon" aria-hidden="true"><use href="#i-{{ stat.icon }}"></use></svg>
+        </span>
+        <div class="stat__body">
+          <span class="stat__label">{{ stat.label }}</span>
+          <span class="stat__value">{{ stat.value }}</span>
+          <span class="stat__hint">{{ stat.hint }}</span>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="detail-split mt-20">
+    <section class="card panel">
+      <div class="card__head card__head--bordered">
+        <div>
+          <h2 class="card__title">Books currently on loan</h2>
+          <p class="card__subtitle">Most recent issues</p>
+        </div>
+        <a class="section-link" href="{% url 'admin_issues' %}">
+          All loans <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </a>
+      </div>
+      {% if recent_issues %}
+        <div class="table-scroll">
+          <table class="table table--compact">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Book</th>
+                <th>Issued</th>
+                <th>Due</th>
+                <th class="align-right">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for issue in recent_issues %}
+                <tr>
+                  <td>
+                    <a class="table__title" href="{% url 'admin_student_detail' issue.student.pk %}">{{ issue.student.full_name }}</a>
+                    <div class="table__sub">{{ issue.student.student_profile.student_id|default:"—" }}</div>
+                  </td>
+                  <td>
+                    <div class="table__title truncate">{{ issue.book.title }}</div>
+                    <div class="table__sub">{{ issue.book.author }}</div>
+                  </td>
+                  <td class="table__num">{{ issue.issue_date|date:"d M" }}</td>
+                  <td class="table__num">{{ issue.due_date|date:"d M" }}</td>
+                  <td class="align-right"><span class="badge badge--{{ issue.state_tone }}">{{ issue.state_label }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        {% include "partials/_empty.html" with title="No active loans" text="Issue a book from the circulation desk and it will appear here." icon="loan" %}
+      {% endif %}
+    </section>
+
+    <section class="card panel">
+      <div class="card__head card__head--bordered">
+        <div>
+          <h2 class="card__title">Overdue alerts</h2>
+          <p class="card__subtitle">Needs follow-up</p>
+        </div>
+        <a class="section-link" href="{% url 'admin_fines' %}">Fines</a>
+      </div>
+      {% if overdue_loans %}
+        <div class="row-list">
+          {% for issue in overdue_loans %}
+            <div class="row-list__item">
+              <div class="row-list__main">
+                <div>
+                  <div class="row-list__title truncate">{{ issue.book.title }}</div>
+                  <div class="row-list__meta">{{ issue.student.full_name }} · due {{ issue.due_date|date:"d M Y" }}</div>
+                </div>
+              </div>
+              <div class="row-list__side">
+                <span class="badge badge--danger">{{ issue.days_overdue }} day{{ issue.days_overdue|pluralize }} late</span>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        {% include "partials/_empty.html" with title="Nothing overdue" text="Every loan is within its due date. Nice work." icon="check-circle" %}
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="grid-2 mt-20">
+    <section class="card panel">
+      <div class="card__head card__head--bordered">
+        <div>
+          <h2 class="card__title">Recently registered students</h2>
+          <p class="card__subtitle">New accounts</p>
+        </div>
+        <a class="section-link" href="{% url 'admin_students' %}">All students</a>
+      </div>
+      {% if recent_students %}
+        <div class="row-list">
+          {% for profile in recent_students %}
+            <div class="row-list__item">
+              <a class="row-list__main" href="{% url 'admin_student_detail' profile.user.pk %}">
+                {% include "partials/_avatar.html" with user=profile.user size="avatar--sm" %}
+                <div>
+                  <div class="row-list__title">{{ profile.user.full_name }}</div>
+                  <div class="row-list__meta">{{ profile.student_id }} · {{ profile.department }}</div>
+                </div>
+              </a>
+              <div class="row-list__side">{{ profile.created_at|date:"d M Y" }}</div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        {% include "partials/_empty.html" with title="No students yet" text="Students appear here as soon as they register." icon="users" %}
+      {% endif %}
+    </section>
+
+    <section class="card panel">
+      <div class="card__head card__head--bordered">
+        <div>
+          <h2 class="card__title">Recent returns</h2>
+          <p class="card__subtitle">Received at the desk</p>
+        </div>
+        <a class="section-link" href="{% url 'admin_return_history' %}">History</a>
+      </div>
+      {% if recent_returns %}
+        <div class="row-list">
+          {% for issue in recent_returns %}
+            <div class="row-list__item">
+              <div class="row-list__main">
+                <div>
+                  <div class="row-list__title truncate">{{ issue.book.title }}</div>
+                  <div class="row-list__meta">{{ issue.student.full_name }}</div>
+                </div>
+              </div>
+              <div class="row-list__side flex-center gap-8">
+                <span class="badge badge--neutral">{{ issue.return_date|date:"d M Y" }}</span>
+                {% if issue.fine %}<span class="badge badge--danger">{{ currency }}{{ issue.fine.amount|floatformat:2 }}</span>{% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        {% include "partials/_empty.html" with title="No returns yet" text="Returned books are listed here with any fine applied." icon="return" %}
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="card panel mt-20">
+    <div class="card__head card__head--bordered">
+      <div>
+        <h2 class="card__title">Recent administrative activity</h2>
+        <p class="card__subtitle">Audit trail</p>
+      </div>
+      <a class="section-link" href="{% url 'admin_activity' %}">Full log</a>
+    </div>
+    <div class="card__body">
+      {% if activities %}
+        <div class="timeline">
+          {% for entry in activities %}
+            <div class="timeline__item">
+              <span class="timeline__dot"></span>
+              <p class="timeline__text">{{ entry.description }}</p>
+              <p class="timeline__meta">{{ entry.actor_name }} · {{ entry.created_at|date:"d M Y, H:i" }}</p>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        {% include "partials/_empty.html" with title="No activity recorded" text="Administrative actions are logged here automatically." icon="history" %}
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}

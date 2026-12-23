@@ -1,0 +1,55 @@
+{% extends "auth.html" %}
+
+{% block title %}Administrator sign in · {{ library.library_name }}{% endblock %}
+{% block aside_headline %}The library, under control.{% endblock %}
+{% block aside_text %}Approve requests, issue and return copies, manage students and keep the catalogue accurate — all from the staff desk.{% endblock %}
+
+{% block auth_tabs %}
+  <div class="auth__tabs" role="tablist" aria-label="Choose sign-in type">
+    <a class="auth__tab" href="{% url 'login' %}" role="tab" aria-selected="false">
+      <svg class="icon icon--sm" aria-hidden="true"><use href="#i-user"></use></svg> Student
+    </a>
+    <a class="auth__tab is-active" href="{% url 'admin_login' %}" role="tab" aria-selected="true">
+      <svg class="icon icon--sm" aria-hidden="true"><use href="#i-shield"></use></svg> Admin
+    </a>
+  </div>
+{% endblock %}
+
+{% block auth_content %}
+  <div class="auth__head">
+    <div>
+      <p class="eyebrow">Staff access</p>
+      <h2 class="auth__title">Administrator sign in</h2>
+      <p class="auth__subtitle">Reserved for teachers and authorised library staff.</p>
+    </div>
+    <span class="badge badge--primary"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-shield"></use></svg> Secure area</span>
+  </div>
+
+  <form method="post" action="{% url 'admin_login' %}">
+    {% csrf_token %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+    {% if form.non_field_errors %}
+      <div class="form-error-block">
+        {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="stack stack--tight">
+      {% include "partials/_field.html" with field=form.username %}
+      {% include "partials/_field.html" with field=form.password %}
+    </div>
+
+    <div class="form-note mt-16">
+      <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+      <span>Administrator accounts are created by the library or with <span class="code">createsuperuser</span>. There is no public staff registration.</span>
+    </div>
+
+    <button type="submit" class="btn btn--primary btn--lg btn--block mt-20">Open admin panel</button>
+  </form>
+
+  <div class="auth__footer">
+    <span>Student? <a href="{% url 'login' %}">Use the student sign in</a></span>
+    <a href="{% url 'password_reset' %}">Forgot password?</a>
+  </div>
+{% endblock %}

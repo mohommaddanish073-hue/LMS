@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block body %}
+  <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-hidden="true" tabindex="-1">
+  <div class="app">
+    {% include "partials/_sidebar.html" %}
+    <label for="nav-toggle" class="nav-backdrop" aria-hidden="true"></label>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar__left">
+          <label for="nav-toggle" class="icon-btn nav-open" role="button" tabindex="0" aria-label="Open navigation menu">
+            <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>
+          </label>
+          <a class="topbar__brand brand" href="{% if is_admin_user %}{% url 'admin_dashboard' %}{% else %}{% url 'student_dashboard' %}{% endif %}">
+            <span class="brand__mark brand__mark--logo"><img src="{% static 'img/logo.png' %}" alt=""></span>
+            <span class="brand__name">{{ library.library_name }}</span>
+          </a>
+          <div class="topbar__crumb">
+            <span class="topbar__crumb-current">{% block crumb %}Dashboard{% endblock %}</span>
+          </div>
+        </div>
+
+        <form class="topbar__search" method="get" action="{% if is_admin_user %}{% url 'admin_books' %}{% else %}{% url 'student_library' %}{% endif %}" role="search">
+          <label class="visually-hidden" for="global-search">Search the library</label>
+          <span class="search-field">
+            <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+            <input class="input" type="search" id="global-search" name="q" placeholder="Search books, authors, ISBN..." value="{{ request.GET.q|default:'' }}">
+          </span>
+        </form>
+
+        <div class="topbar__right">
+          {% if is_student_user %}
+            <a class="icon-btn" href="{% url 'notifications' %}" aria-label="Notifications{% if unread_notifications %}, {{ unread_notifications }} unread{% endif %}">
+              <svg class="icon" aria-hidden="true"><use href="#i-bell"></use></svg>
+              {% if unread_notifications %}<span class="icon-btn__badge" aria-hidden="true">{{ unread_notifications }}</span>{% endif %}
+            </a>
+          {% endif %}
+          {% include "partials/_theme_toggle.html" %}
+          <a class="topbar__user" href="{% if is_admin_user %}{% url 'admin_settings' %}{% else %}{% url 'profile' %}{% endif %}" title="Open my profile">
+            {% include "partials/_avatar.html" with user=request.user size="topbar__avatar" title=request.user.full_name %}
+            <span class="topbar__user-info">
+              <span class="topbar__user-name">{{ request.user.full_name }}</span>
+              <span class="topbar__user-role">{% if is_admin_user %}Library staff{% else %}{{ request.user.student_profile.year_label|default:"" }} {{ request.user.student_profile.department|default:"Student" }}{% endif %}</span>
+            </span>
+          </a>
+          <form method="post" action="{% url 'logout' %}" class="inline-form">
+            {% csrf_token %}
+            <button type="submit" class="btn btn--secondary btn--sm topbar__logout" aria-label="Logout">
+              <svg class="icon" aria-hidden="true"><use href="#i-logout"></use></svg>
+              <span class="hide-sm">Logout</span>
+            </button>
+          </form>
+        </div>
+      </header>
+
+      <main class="content" id="main-content">
+        {% include "partials/_messages.html" %}
+
+        {% block page %}
+          <div class="page-head {% block page_head_class %}{% endblock %}">
+            <div>
+              <h1 class="page-head__title">{% block heading %}Dashboard{% endblock %}</h1>
+              <p class="page-head__subtitle">{% block subheading %}{% endblock %}</p>
+            </div>
+            <div class="page-head__actions">{% block page_actions %}{% endblock %}</div>
+          </div>
+          {% block page_content %}{% endblock %}
+        {% endblock %}
+
+        <p class="page-footnote">{{ library.library_name }} · {% now "Y" %}</p>
+      </main>
+    </div>
+  </div>
+  {% include "partials/_mobile_nav.html" %}
+{% endblock %}

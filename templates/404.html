@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Page not found · 404{% endblock %}
+
+{% block body %}
+  <div class="error-page">
+    <div class="error-theme">{% include "partials/_theme_toggle.html" %}</div>
+    <div class="error-card">
+      <p class="error-code">Error 404</p>
+      <h1 class="error-title">We could not find that page</h1>
+      <p class="error-text">The link may be broken or the record may have been removed. Everything else is still on the shelf.</p>
+      <div class="error-actions">
+        <a class="btn btn--primary" href="{% url 'home' %}">Go to my dashboard</a>
+        {% if is_student_user %}
+          <a class="btn btn--secondary" href="{% url 'student_library' %}">Browse the catalogue</a>
+        {% else %}
+          <a class="btn btn--secondary" href="{% url 'login' %}">Sign in</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endblock %}

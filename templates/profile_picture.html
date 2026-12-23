@@ -1,0 +1,35 @@
+{% extends "panel.html" %}
+
+{% block title %}{% if is_update %}Update profile picture{% else %}Add profile picture{% endif %} · {{ library.library_name }}{% endblock %}
+{% block crumb %}Profile picture{% endblock %}
+{% block heading %}{% if is_update %}Update profile picture{% else %}Add your profile picture{% endif %}{% endblock %}
+{% block subheading %}{% if is_update %}Choose a new photo from your gallery or device.{% else %}A profile picture is required before you can use the student portal.{% endif %}{% endblock %}
+
+{% block page_content %}
+  <div class="card form-card form-card--narrow">
+    <div class="form-section">
+      <div class="profile-picture-preview">
+        {% include "partials/_avatar.html" with user=request.user size="avatar--xl" %}
+      </div>
+
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="form-error-block">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+        {% endif %}
+
+        {% include "partials/_field.html" with field=form.profile_picture full=True %}
+
+        <div class="form-note mt-16">
+          <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
+          <span>{% if is_update %}Your new picture replaces the current one as soon as you save.{% else %}You can change this picture later from your profile page.{% endif %}</span>
+        </div>
+
+        <div class="form-actions">
+          {% if is_update %}<a class="btn btn--secondary" href="{% url 'profile' %}">Cancel</a>{% endif %}
+          <button type="submit" class="btn btn--primary">Save profile picture</button>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,384 @@
+{% extends "panel.html" %}
+
+{% block title %}Dashboard · {{ library.library_name }}{% endblock %}
+{% block crumb %}Dashboard{% endblock %}
+
+{% block page_content %}
+  {% include "partials/_enrollment_popup.html" %}
+
+  <div class="dash-hero">
+    <div class="dash-hero__side">
+      <section class="card card--padded dash-welcome">
+        <p class="eyebrow">{{ library.library_name }} · {{ today|date:"D, d M" }}</p>
+        <h1 class="dash-welcome__title">Welcome back, {{ request.user.first_name|default:request.user.username }}! <span aria-hidden="true">👋</span></h1>
+        <p class="dash-welcome__text">Here is everything happening with your library account today.</p>
+
+        {% if overdue %}
+          <div class="alert alert--warning dash-welcome__alert">
+            <svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg>
+            <div>
+              <span class="alert__title">Overdue: {{ overdue|length }} book{{ overdue|length|pluralize }}.</span>
+              {% for issue in overdue|slice:":2" %}{{ issue.book.title }} ({{ issue.due_date|date:"d M" }}){% if not forloop.last %}, {% endif %}{% endfor %}
+              · Fine {{ currency }}{{ overdue_total|floatformat:2 }}
+            </div>
+          </div>
+        {% elif due_soon %}
+          <div class="alert alert--warning dash-welcome__alert">
+            <svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>
+            <div>
+              <span class="alert__title">{{ due_soon|length }} book{{ due_soon|length|pluralize }} due soon.</span>
+              Return or renew at the desk before the due date to avoid a fine.
+            </div>
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="card card--padded">
+        <h2 class="card__title">Quick Actions</h2>
+        <div class="quick-actions">
+          <a class="quick-action" href="{% url 'student_library' %}">
+            <svg class="icon" aria-hidden="true"><use href="#i-books"></use></svg> Browse Books
+          </a>
+          <a class="quick-action" href="{% url 'student_my_books' %}">
+            <svg class="icon" aria-hidden="true"><use href="#i-book"></use></svg> My Books
+          </a>
+          <a class="quick-action" href="{% url 'student_requests' %}">
+            <svg class="icon" aria-hidden="true"><use href="#i-inbox"></use></svg> Requests
+          </a>
+          <a class="quick-action" href="{% url 'virtual_id_card' %}">
+            <svg class="icon" aria-hidden="true"><use href="#i-id-card"></use></svg> ID Card
+          </a>
+          <a class="quick-action" href="{% url 'profile' %}">
+            <svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg> Profile
+          </a>
+        </div>
+      </section>
+    </div>
+
+    <section class="card dial-card {% if overdue %}dial-card--danger{% endif %}" aria-label="Due date countdown">
+      <div class="dial" style="--p: {{ due_pct }}%">
+        <div class="dial__ring">
+          <div class="dial__center">
+            {% if next_due %}
+              {% if days_left > 0 %}
+                <div class="dial__num">{{ days_left }}</div>
+                <div class="dial__label">Day{{ days_left|pluralize }} Remaining</div>
+              {% elif days_left == 0 %}
+                <div class="dial__num">0</div>
+                <div class="dial__label">Due Today</div>
+              {% else %}
+                <div class="dial__num dial__num--danger">{{ days_left|stringformat:"s"|slice:"1:" }}</div>
+                <div class="dial__label">Day{{ days_left|stringformat:"s"|slice:"1:"|pluralize }} Overdue</div>
+              {% endif %}
+              <p class="dial__meta">Next due: {{ next_due.book.title|truncatechars:30 }} — {{ next_due.due_date|date:"d M" }}<br>{{ active_count }} active loan{{ active_count|pluralize }}</p>
+            {% else %}
+              <div class="dial__num dial__num--none">0</div>
+              <div class="dial__label">No Books Due</div>
+              <p class="dial__meta">Borrow a title to start your next countdown.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      <a class="section-link dial-card__link" href="{% url 'student_my_books' %}">
+        View my books <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+      </a>
+    </section>
+
+    <aside class="card id-widget" aria-label="Virtual library ID">
+      {% if profile %}
+        <div class="id-widget__head">
+          <span class="eyebrow">Library ID</span>
+          <span class="badge badge--{% if profile.user.is_active %}success{% else %}danger{% endif %} badge--dot">{{ profile.account_status }}</span>
+        </div>
+        <div class="id-widget__photo">
+          {% include "partials/_avatar.html" with user=profile.user size="avatar--xl" %}
+        </div>
+        <div class="id-widget__name">{{ profile.user.full_name }}</div>
+        <div class="id-widget__meta">Roll: {{ profile.roll_number|default:"Not set" }} · {{ profile.department }}</div>
+        <div class="id-widget__meta">{{ profile.year_label }} · PRN: {{ profile.prn|default:"Not set" }}</div>
+        <div class="id-widget__id">
+          <span class="id-widget__id-label">Library ID</span>
+          <strong class="id-widget__id-value">{{ profile.student_id }}</strong>
+        </div>
+        <div class="id-widget__scan" aria-hidden="true">
+          <span class="id-widget__barcode"></span>
+          <span class="id-widget__qr"></span>
+        </div>
+        <a class="btn btn--secondary btn--sm btn--block id-widget__btn" href="{% url 'virtual_id_card' %}">Show at Desk / Tap to Scan</a>
+      {% else %}
+        <p class="text-sm text-muted">Your student profile is not ready yet.</p>
+      {% endif %}
+    </aside>
+  </div>
+
+  <div class="kpi-grid">
+    {% for stat in stats %}
+      <div class="kpi kpi--{{ stat.tone }}">
+        <span class="kpi__icon"><svg class="icon" aria-hidden="true"><use href="#i-{{ stat.icon }}"></use></svg></span>
+        <span class="kpi__body">
+          <span class="kpi__value">{{ stat.value }}</span>
+          <span class="kpi__label">{{ stat.label }}</span>
+        </span>
+        <span class="kpi__hint">{{ stat.hint }}</span>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="dash-two mt-20">
+    <section class="card panel">
+      <div class="card__head card__head--bordered">
+        <div>
+          <h2 class="card__title">Current Active Loans</h2>
+          <p class="card__subtitle">{{ active_count }} active loan{{ active_count|pluralize }} · limit {{ settings_obj.max_books_per_student }} books</p>
+        </div>
+        <a class="section-link" href="{% url 'student_my_books' %}">
+          View all <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </a>
+      </div>
+      {% if active_issues %}
+        <div class="card__body">
+          <div class="loan-mini-grid">
+            {% for issue in active_issues %}
+              <a class="loan-mini" href="{% url 'book_detail' issue.book.pk %}">
+                <span class="loan-mini__cover{% if not issue.book.cover %} loan-mini__cover--empty{% endif %}">
+                  {% if issue.book.cover %}
+                    <img src="{{ issue.book.cover.url }}" alt="Cover of {{ issue.book.title }}">
+                  {% else %}
+                    {{ issue.book.cover_initial }}
+                  {% endif %}
+                </span>
+                <span class="loan-mini__body">
+                  <span class="loan-mini__title">{{ issue.book.title }}</span>
+                  <span class="loan-mini__due loan-mini__due--{{ issue.state_tone }}">
+                    <span class="dot" aria-hidden="true"></span>
+                    {% if issue.is_overdue %}Overdue {{ issue.days_overdue }} d{% else %}Due {{ issue.due_date|date:"d M" }}{% endif %}
+                  </span>
+                </span>
+              </a>
+            {% endfor %}
+          </div>
+        </div>
+      {% else %}
+        {% include "partials/_empty.html" with title="No books on loan" text="When you borrow a title it will appear here with its due date." icon="book" %}
+        <div class="text-center mb-20">
+          <a class="btn btn--secondary" href="{% url 'student_library' %}">Find your next read</a>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="card panel">
+      <div class="card__head card__head--bordered">
+        <div>
+          <h2 class="card__title">Latest Notifications</h2>
+          <p class="card__subtitle">{{ unread_notifications }} unread</p>
+        </div>
+        <a class="section-link" href="{% url 'notifications' %}">Open centre</a>
+      </div>
+      {% if notifications %}
+        <div class="row-list">
+          {% for note in notifications %}
+            <div class="row-list__item">
+              <div class="row-list__main">
+                <span class="avatar avatar--sm">{{ note.title|slice:":1" }}</span>
+                <div>
+                  <div class="row-list__title truncate">{{ note.title }}</div>
+                  <div class="row-list__meta">{{ note.created_at|date:"d M Y, H:i" }}</div>
+                </div>
+              </div>
+              {% if not note.is_read %}<span class="badge badge--primary">New</span>{% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        {% include "partials/_empty.html" with title="Nothing new" text="Loan updates, approvals and fine notices will appear here." icon="bell" %}
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="detail-split mt-20">
+    <section class="card panel">
+      <div class="card__head card__head--bordered">
+        <div>
+          <h2 class="card__title">Pending requests</h2>
+          <p class="card__subtitle">Waiting for librarian review</p>
+        </div>
+        <a class="section-link" href="{% url 'student_requests' %}">All requests</a>
+      </div>
+      {% if pending_requests %}
+        <div class="row-list">
+          {% for req in pending_requests %}
+            <div class="row-list__item">
+              <div class="row-list__main">
+                <div>
+                  <div class="row-list__title truncate">{{ req.book.title }}</div>
+                  <div class="row-list__meta">Requested {{ req.created_at|date:"d M Y" }}</div>
+                </div>
+              </div>
+              <span class="badge badge--warning">Pending</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        {% include "partials/_empty.html" with title="No pending requests" text="Request a title from the catalogue and it will show up here." icon="inbox" %}
+      {% endif %}
+    </section>
+
+    <div class="stack">
+      {% if unpaid_fines %}
+        <section class="card panel">
+          <div class="card__head card__head--bordered">
+            <div>
+              <h2 class="card__title">Fines to pay</h2>
+              <p class="card__subtitle">Pay online in this demo</p>
+            </div>
+            <a class="section-link" href="{% url 'student_history' %}">All fines</a>
+          </div>
+          <div class="row-list">
+            {% for fine in unpaid_fines %}
+              <div class="row-list__item">
+                <div class="row-list__main">
+                  <div>
+                    <div class="row-list__title truncate">{{ fine.title }}</div>
+                    <div class="row-list__meta">{{ currency }}{{ fine.amount|floatformat:2 }} · recorded {{ fine.created_at|date:"d M Y" }}</div>
+                  </div>
+                </div>
+                <a class="btn btn--soft btn--sm" href="{% url 'student_fine_pay' fine.pk %}">Pay online</a>
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+
+      {% if reservations %}
+        <section class="card panel">
+          <div class="card__head card__head--bordered">
+            <div>
+              <h2 class="card__title">Waiting list</h2>
+              <p class="card__subtitle">We notify you when a copy is free</p>
+            </div>
+            <span class="badge badge--neutral">{{ reservation_count }} reserved</span>
+          </div>
+          <div class="row-list">
+            {% for reservation in reservations %}
+              <div class="row-list__item">
+                <div class="row-list__main">
+                  <div>
+                    <div class="row-list__title truncate">{{ reservation.book.title }}</div>
+                    <div class="row-list__meta">Joined {{ reservation.created_at|date:"d M Y" }}</div>
+                  </div>
+                </div>
+                <span class="badge badge--{{ reservation.status_tone }}">{{ reservation.get_status_display }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+
+      <section class="card">
+        <div class="card__head card__head--bordered">
+          <div>
+            <h2 class="card__title">Borrowing policy</h2>
+            <p class="card__subtitle">A quick reminder</p>
+          </div>
+          <a class="section-link" href="{% url 'profile' %}">My profile</a>
+        </div>
+        <div class="card__body">
+          <div class="meta-list">
+            <div class="meta-list__row">
+              <span class="meta-list__label">Books per student</span>
+              <span class="meta-list__value">{{ library.max_books_per_student }}</span>
+            </div>
+            <div class="meta-list__row">
+              <span class="meta-list__label">Borrowing period</span>
+              <span class="meta-list__value">{{ library.loan_duration_days }} days</span>
+            </div>
+            <div class="meta-list__row">
+              <span class="meta-list__label">Fine per overdue day</span>
+              <span class="meta-list__value">{{ currency }}{{ library.fine_per_day|floatformat:2 }}</span>
+            </div>
+            <div class="meta-list__row">
+              <span class="meta-list__label">Library desk</span>
+              <span class="meta-list__value">{{ library.contact_phone }}</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="section-title mt-24">
+    <h2>Recommended for you</h2>
+    <a class="section-link" href="{% url 'student_library' %}">
+      Browse all <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+    </a>
+  </div>
+  {% if recommended %}
+    <div class="book-grid">
+      {% for book in recommended %}
+        {% include "partials/_book_card.html" with book=book %}
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card">
+      {% include "partials/_empty.html" with title="The shelves are being restocked" text="New titles will appear here as soon as the library adds them." icon="books" %}
+    </div>
+  {% endif %}
+
+  <div class="grid-2 mt-24">
+    <section class="card panel">
+      <div class="card__head card__head--bordered">
+        <div>
+          <h2 class="card__title">Recently added</h2>
+          <p class="card__subtitle">Fresh on the shelves</p>
+        </div>
+        <a class="section-link" href="{% url 'student_library' %}?sort=newest">See all</a>
+      </div>
+      {% if recent_books %}
+        <div class="row-list">
+          {% for item in recent_books %}
+            <div class="row-list__item">
+              <a class="row-list__main" href="{% url 'book_detail' item.pk %}">
+                <span class="avatar avatar--sm avatar--square">{{ item.cover_initial }}</span>
+                <div>
+                  <div class="row-list__title truncate">{{ item.title }}</div>
+                  <div class="row-list__meta">{{ item.author }} · {{ item.category.name }}</div>
+                </div>
+              </a>
+              <span class="badge badge--{{ item.availability_tone }}">{{ item.availability_label }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        {% include "partials/_empty.html" with title="No new titles" text="Newly catalogued books will appear here." icon="books" %}
+      {% endif %}
+    </section>
+
+    <section class="card panel">
+      <div class="card__head card__head--bordered">
+        <div>
+          <h2 class="card__title">Popular now</h2>
+          <p class="card__subtitle">Most borrowed by students</p>
+        </div>
+        <a class="section-link" href="{% url 'student_library' %}?sort=popular">See all</a>
+      </div>
+      {% if popular_books %}
+        <div class="row-list">
+          {% for item in popular_books %}
+            <div class="row-list__item">
+              <a class="row-list__main" href="{% url 'book_detail' item.pk %}">
+                <span class="avatar avatar--sm avatar--square">{{ item.cover_initial }}</span>
+                <div>
+                  <div class="row-list__title truncate">{{ item.title }}</div>
+                  <div class="row-list__meta">{{ item.author }} · {{ item.loan_total }} loan{{ item.loan_total|pluralize }}</div>
+                </div>
+              </a>
+              <span class="badge badge--{{ item.availability_tone }}">{{ item.availability_label }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        {% include "partials/_empty.html" with title="No borrowing trends yet" text="Popular titles appear once students start borrowing." icon="chart" %}
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}
