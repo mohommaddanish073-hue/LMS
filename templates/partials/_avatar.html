@@ -1,7 +1,0 @@
-{% if user.avatar_picture %}
-  <span class="avatar{% if size %} {{ size }}{% endif %} avatar--photo"{% if title %} title="{{ title }}"{% endif %}>
-    <img src="{{ user.avatar_picture }}" alt="">
-  </span>
-{% else %}
-  <span class="avatar{% if size %} {{ size }}{% endif %}"{% if title %} title="{{ title }}"{% endif %}>{{ user.initials }}</span>
-{% endif %}
